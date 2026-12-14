@@ -1,0 +1,24 @@
+# Build & publish outputs
+bin/
+obj/
+publish/
+*.exe
+*.dll
+*.pdb
+*.nupkg
+
+# IDE & OS metadata
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+.DS_Store
+
+# Portable runtime data & private calendar configs/caches
+config/
+logs/
+config.json
+config.json.bak
+cache.json
+*.log
