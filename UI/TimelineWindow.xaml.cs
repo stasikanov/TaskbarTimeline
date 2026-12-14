@@ -1020,7 +1020,7 @@ public sealed class TimelineRenderView : FrameworkElement
         {
             if (_config.ShowTimeMarker)
             {
-                DrawHoverCurrentTimeMarker(dc, width, barTop, baselineY, progress, shouldDrawOpaqueIdle && idleTrackOpacity >= 0.35, isIdleLight, isHoverLight, morphedCards);
+                DrawHoverCurrentTimeMarker(dc, width, finalBarTop, baselineY, progress, shouldDrawOpaqueIdle && idleTrackOpacity >= 0.35, isIdleLight, isHoverLight, morphedCards);
             }
 
             if (morphedCards.Count > 0)
@@ -1034,10 +1034,28 @@ public sealed class TimelineRenderView : FrameworkElement
         }
     }
 
+    public static (double Top, double Bottom) ComputeHoverTimeMarkerBand(
+        double idleTrackHeight,
+        double finalBarTop,
+        double baselineY,
+        bool hasHourLabels,
+        double progress)
+    {
+        double clampedProgress = Math.Clamp(progress, 0.0, 1.0);
+        double idleMarkerH = Math.Max(1.0, idleTrackHeight);
+        double idleTop = Math.Max(0.0, baselineY - idleMarkerH);
+        double idleBottom = baselineY;
+        (double hoverTop, double hoverAvailHeight) = ComputeHoverCardVerticalBand(finalBarTop, baselineY, hasHourLabels);
+        double hoverBottom = Math.Min(baselineY, hoverTop + hoverAvailHeight);
+        double markerTop = idleTop + (hoverTop - idleTop) * clampedProgress;
+        double markerBottom = idleBottom + (hoverBottom - idleBottom) * clampedProgress;
+        return (markerTop, Math.Max(markerTop + 1.0, markerBottom));
+    }
+
     private void DrawHoverCurrentTimeMarker(
         DrawingContext dc,
         double width,
-        double barTop,
+        double finalBarTop,
         double baselineY,
         double progress,
         bool shouldDrawOpaqueIdle,
@@ -1050,7 +1068,12 @@ public sealed class TimelineRenderView : FrameworkElement
         double markerRight = markerX + markerW;
         double idleMarkerH = Math.Max(1, _config.IdleTrackHeight);
         double idleMarkerTop = Math.Max(0.0, baselineY - idleMarkerH);
-        double markerTop = idleMarkerTop + (barTop - idleMarkerTop) * progress;
+        (double markerTop, double markerBottom) = ComputeHoverTimeMarkerBand(
+            _config.IdleTrackHeight,
+            finalBarTop,
+            baselineY,
+            _config.ShowHourlyTicks && _config.ShowHourLabels,
+            progress);
 
         System.Windows.Media.Color idleColor = ResolveIdleMarkerColor(shouldDrawOpaqueIdle, isIdleLight, markerX + markerW / 2.0, idleMarkerTop - 3.0);
         System.Windows.Media.Color hoverColor = _config.AdaptiveTimeMarkerColor
@@ -1071,11 +1094,11 @@ public sealed class TimelineRenderView : FrameworkElement
                     blocked.Add((rect.Top - 1.5, rect.Bottom + 1.5));
                 }
             }
-            segments = HoverLayoutEngine.SubtractVerticalIntervals(markerTop, baselineY, blocked);
+            segments = HoverLayoutEngine.SubtractVerticalIntervals(markerTop, markerBottom, blocked);
         }
         else
         {
-            segments = new List<(double Top, double Bottom)> { (markerTop, baselineY) };
+            segments = new List<(double Top, double Bottom)> { (markerTop, markerBottom) };
         }
 
         if (_config.EnableGlow)
@@ -1152,7 +1175,7 @@ public sealed class TimelineRenderView : FrameworkElement
                 null,
                 new System.Windows.Rect(x, snappedTop, tickW, Math.Max(1.0, snappedHeight)));
 
-            if (labelBrush is not null && hour < 24 && (hour % _config.HourLabelStep == 0))
+            if (labelBrush is not null && ShouldDrawHourLabel(hour, _config.HourLabelStep))
             {
                 string labelText = _config.HourLabelStep == 1
                     ? hour.ToString("00", CultureInfo.InvariantCulture)
@@ -1168,13 +1191,24 @@ public sealed class TimelineRenderView : FrameworkElement
                     dpi.PixelsPerDip);
 
                 double labelY = _config.TickAlignment == TickAlignment.Top
-                    ? Math.Max(barTop + 2.0, baselineY - ft.Height - 2.0)
-                    : barTop + 2.0;
+                    ? Math.Max(barTop + 1.0, baselineY - ft.Height - 1.0)
+                    : barTop + 1.0;
 
                 double labelX = ComputeHourLabelX(x + tickW / 2.0, ft.Width, width);
                 dc.DrawText(ft, new System.Windows.Point(labelX, labelY));
             }
         }
+    }
+
+    public static bool ShouldDrawHourLabel(int hour, int step)
+    {
+        if (hour < 0 || hour >= 24)
+        {
+            return false;
+        }
+
+        int safeStep = Math.Max(1, step);
+        return (hour % safeStep == 0) || hour == 23;
     }
 
     public static double ComputeHourLabelX(double tickCenterX, double labelWidth, double totalWidth)
@@ -1207,26 +1241,54 @@ public sealed class TimelineRenderView : FrameworkElement
             return cards;
         }
 
-        bool labelsAtTop = _config.ShowHourlyTicks && _config.ShowHourLabels && _config.TickAlignment != TickAlignment.Top;
-        bool labelsAtBottom = _config.ShowHourlyTicks && _config.ShowHourLabels && _config.TickAlignment == TickAlignment.Top;
-
-        double topPad = labelsAtTop ? 14.0 : 5.0;
-        double bottomPad = labelsAtBottom ? 14.0 : 5.0;
-        double bandTop = barTop + topPad;
-        double availHeight = Math.Max(14.0, (baselineY - bottomPad) - bandTop);
+        bool hasHourLabels = _config.ShowHourlyTicks && _config.ShowHourLabels;
 
         foreach (HoverLayoutEngine.LayoutItem item in layout)
         {
-            int lanes = Math.Max(1, item.RowCount);
-            double rowGap = lanes >= 3 ? 2.0 : 3.0;
-            double totalGap = rowGap * (lanes - 1);
-            double cardHeight = Math.Max(10.0, (availHeight - totalGap) / lanes);
-            double cardTop = bandTop + item.Row * (cardHeight + rowGap);
+            (double cardTop, double cardHeight) = ComputeHoverCardVerticalSlot(
+                barTop,
+                baselineY,
+                hasHourLabels,
+                item.Row,
+                item.RowCount);
 
             cards.Add((item, new System.Windows.Rect(item.X, cardTop, item.Width, cardHeight)));
         }
 
         return cards;
+    }
+
+    public static (double CardTop, double CardHeight) ComputeHoverCardVerticalSlot(
+        double barTop,
+        double baselineY,
+        bool hasHourLabels,
+        int row,
+        int rowCount)
+    {
+        int lanes = Math.Max(1, rowCount);
+        double barHeight = Math.Max(1.0, baselineY - barTop);
+        double barCenterY = barTop + barHeight / 2.0;
+        (_, double availHeight) = ComputeHoverCardVerticalBand(barTop, baselineY, hasHourLabels);
+
+        double rowGap = lanes >= 3 ? 2.0 : 3.0;
+        double totalGap = rowGap * (lanes - 1);
+        double maxCardHeight = Math.Max(6.0, (barHeight - 2.0 - totalGap) / lanes);
+        double cardHeight = Math.Min(maxCardHeight, Math.Max(8.0, (availHeight - totalGap) / lanes));
+        double totalStackHeight = lanes * cardHeight + totalGap;
+        double stackTop = barCenterY - totalStackHeight / 2.0;
+        double cardTop = stackTop + row * (cardHeight + rowGap);
+        return (cardTop, cardHeight);
+    }
+
+    public static (double BandTop, double AvailHeight) ComputeHoverCardVerticalBand(double barTop, double baselineY, bool hasHourLabels)
+    {
+        double barHeight = Math.Max(1.0, baselineY - barTop);
+        double verticalPad = hasHourLabels
+            ? Math.Clamp(Math.Min(14.0, (barHeight - 24.0) / 2.0), 5.0, 14.0)
+            : 5.0;
+        double bandTop = barTop + verticalPad;
+        double availHeight = Math.Max(14.0, (baselineY - verticalPad) - bandTop);
+        return (bandTop, availHeight);
     }
 
     private void DrawHoverCards(
@@ -1308,7 +1370,7 @@ public sealed class TimelineRenderView : FrameworkElement
                 try
                 {
                     Typeface tfTime = item.Event.State == EventState.Active ? activeTimeTypeface : timeTypeface;
-                    if (cardHeight >= 25.0)
+                    if (cardHeight >= 23.0)
                     {
                         double timeSize = cardHeight >= 30.0 ? 9.5 : 8.5;
                         double titleSize = cardHeight >= 30.0 ? 10.5 : 9.5;

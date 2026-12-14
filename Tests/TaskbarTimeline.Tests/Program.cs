@@ -47,6 +47,8 @@ internal static class Program
         RunTest("Idle-to-Hover morph geometry and color interpolation", TestIdleToHoverMorphMath);
         RunTest("Idle track strictly contains events and cursor within IdleTrackHeight", TestIdleStrictTrackContainment);
         RunTest("Hover hour label centering aligns colon with tick and clamps edges", TestHourLabelCentering);
+        RunTest("Hover card vertical band is symmetrically centered with and without hour labels", TestHoverCardVerticalCentering);
+        RunTest("Hover time marker matches event card vertical inset and morphs from Idle", TestHoverTimeMarkerVerticalBand);
 
         Console.WriteLine();
         Console.WriteLine($"Summary: {_passed} passed, {_failed} failed.");
@@ -1179,6 +1181,75 @@ internal static class Program
 
         double rightEdge = TimelineRenderView.ComputeHourLabelX(tickCenterX: 1919.5, labelWidth: 28.0, totalWidth: 1920.0);
         AssertEqual(rightEdge, 1890.0, "Right edge hour label must clamp 2.0 px inside totalWidth");
+
+        Assert(TimelineRenderView.ShouldDrawHourLabel(23, 6), "23:00 must render at 6h step");
+        Assert(!TimelineRenderView.ShouldDrawHourLabel(24, 6), "24:00 must not render at 6h step");
+        Assert(TimelineRenderView.ShouldDrawHourLabel(23, 3), "23:00 must render at 3h step");
+        Assert(!TimelineRenderView.ShouldDrawHourLabel(24, 3), "24:00 must not render at 3h step");
+        Assert(TimelineRenderView.ShouldDrawHourLabel(23, 1), "23 must render at 1h step");
+        Assert(!TimelineRenderView.ShouldDrawHourLabel(24, 1), "24 must not render at 1h step");
+    }
+
+    private static void TestHoverCardVerticalCentering()
+    {
+        foreach (double height in new[] { 48.0, 64.0 })
+        {
+            foreach (bool hasLabels in new[] { false, true })
+            {
+                (double bandTop, double availHeight) = TimelineRenderView.ComputeHoverCardVerticalBand(0.0, height, hasLabels);
+                double bandCenter = bandTop + availHeight / 2.0;
+                double barCenter = height / 2.0;
+                Assert(Math.Abs(bandCenter - barCenter) < 1e-6,
+                    $"Hover card vertical band must be centered for height={height}, hasLabels={hasLabels}");
+
+                foreach (int lanes in new[] { 1, 2, 3 })
+                {
+                    (double top0, _) = TimelineRenderView.ComputeHoverCardVerticalSlot(0.0, height, hasLabels, 0, lanes);
+                    (double topLast, double hLast) = TimelineRenderView.ComputeHoverCardVerticalSlot(0.0, height, hasLabels, lanes - 1, lanes);
+                    double stackCenter = (top0 + (topLast + hLast)) / 2.0;
+                    Assert(Math.Abs(stackCenter - barCenter) < 1e-6,
+                        $"Stacked Hover cards ({lanes} lanes) must be vertically centered for height={height}, hasLabels={hasLabels}");
+                    Assert(top0 >= 0.0 && topLast + hLast <= height + 1e-6,
+                        $"Stacked Hover cards ({lanes} lanes) must stay inside bar bounds for height={height}");
+                }
+            }
+        }
+
+        (_, double availAt48WithLabels) = TimelineRenderView.ComputeHoverCardVerticalBand(0.0, 48.0, true);
+        Assert(availAt48WithLabels >= 24.0, "Hover card height at 48px with hour labels must fit 2-line text");
+    }
+
+    private static void TestHoverTimeMarkerVerticalBand()
+    {
+        foreach (double hoverHeight in new[] { 48.0, 64.0 })
+        {
+            foreach (double idleHeight in new[] { 2.0, 6.0 })
+            {
+                foreach (bool hasLabels in new[] { false, true })
+                {
+                    (double idleTop, double idleBot) = TimelineRenderView.ComputeHoverTimeMarkerBand(idleHeight, 0.0, hoverHeight, hasLabels, 0.0);
+                    Assert(Math.Abs(idleTop - (hoverHeight - idleHeight)) < 1e-6 && Math.Abs(idleBot - hoverHeight) < 1e-6,
+                        $"Marker band at progress=0 must match idleHeight={idleHeight}");
+
+                    (double hoverTop, double hoverBot) = TimelineRenderView.ComputeHoverTimeMarkerBand(idleHeight, 0.0, hoverHeight, hasLabels, 1.0);
+                    (double cardBandTop, double cardAvailH) = TimelineRenderView.ComputeHoverCardVerticalBand(0.0, hoverHeight, hasLabels);
+                    double expectedCardBot = cardBandTop + cardAvailH;
+
+                    Assert(Math.Abs(hoverTop - cardBandTop) < 1e-6 && Math.Abs(hoverBot - expectedCardBot) < 1e-6,
+                        $"Marker band at progress=1 must match card band for hoverHeight={hoverHeight}, hasLabels={hasLabels}");
+                    Assert(hoverTop > 0.0 && hoverBot < hoverHeight,
+                        $"Marker band at progress=1 must not touch top/bottom edges for hoverHeight={hoverHeight}, hasLabels={hasLabels}");
+                    Assert(Math.Abs(((hoverTop + hoverBot) / 2.0) - (hoverHeight / 2.0)) < 1e-6,
+                        $"Marker band at progress=1 must be centered for hoverHeight={hoverHeight}, hasLabels={hasLabels}");
+
+                    (double midTop, double midBot) = TimelineRenderView.ComputeHoverTimeMarkerBand(idleHeight, 0.0, hoverHeight, hasLabels, 0.5);
+                    Assert(midTop < idleTop && midTop > hoverTop,
+                        $"Marker Top at progress=0.5 must interpolate between Idle and Hover for hoverHeight={hoverHeight}");
+                    Assert(midBot < idleBot && midBot > hoverBot,
+                        $"Marker Bottom at progress=0.5 must interpolate between Idle and Hover for hoverHeight={hoverHeight}");
+                }
+            }
+        }
     }
 
     private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
