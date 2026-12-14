@@ -1,5 +1,7 @@
 # TaskbarTimeline
 
+![Uploading image.png…]()
+
 Минималистичная утилита для Windows 11 (.NET 8 / WPF), отображающая 24-часовую шкалу событий дня из iCalendar (`.ics` / `webcal://`) непосредственно над панелью задач.
 
 A minimalist Windows 11 desktop utility (.NET 8 / WPF) that docks directly above the taskbar and visualizes your 24-hour daily schedule from iCalendar (`.ics` / `webcal://`) feeds.
