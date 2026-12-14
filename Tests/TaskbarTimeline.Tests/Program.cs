@@ -42,6 +42,11 @@ internal static class Program
         RunTest("AppPaths portable config/ and logs/ directory layout", TestAppPathsLayout);
         RunTest("Yandex-style ICS (VTIMEZONE + RRULE + EXDATE + RECURRENCE-ID) and SyncSingleCalendarAsync", TestYandexStyleRecurringAndSingleSync);
         RunTest("MaximizedWindowMonitorService work-area & snap coverage helpers", TestMaximizedWindowCoverageHelpers);
+        RunTest("Light and Dark Windows 11 theme resource and backdrop contrast adaptation", TestLightAndDarkThemeAdaptation);
+        RunTest("ScreenBackdropSampler luminance, hysteresis, and monochrome cursor colors", TestScreenBackdropSampler);
+        RunTest("Idle-to-Hover morph geometry and color interpolation", TestIdleToHoverMorphMath);
+        RunTest("Idle track strictly contains events and cursor within IdleTrackHeight", TestIdleStrictTrackContainment);
+        RunTest("Hover hour label centering aligns colon with tick and clamps edges", TestHourLabelCentering);
 
         Console.WriteLine();
         Console.WriteLine($"Summary: {_passed} passed, {_failed} failed.");
@@ -543,13 +548,15 @@ internal static class Program
                 AssertEqual(defaults.TickBaseHeight, 8, "default TickBaseHeight");
                 AssertEqual(defaults.HourLabelStep, 1, "default HourLabelStep");
                 AssertEqual(defaults.ShowHourLabels, false, "default ShowHourLabels");
-                AssertEqual(defaults.ShowTrackInHover, false, "default ShowTrackInHover");
                 AssertEqual(defaults.AvoidCuttingCardText, true, "default AvoidCuttingCardText");
                 AssertEqual(defaults.EnableInspectorTooltip, true, "default EnableInspectorTooltip");
                 AssertEqual(defaults.TimeZoneId, "Local", "default TimeZoneId");
                 AssertEqual(defaults.AutostartEnabled, true, "default AutostartEnabled");
                 AssertEqual(defaults.DisplayMode, MonitorDisplayMode.PrimaryOnly, "default DisplayMode");
                 AssertEqual(defaults.AlwaysOpaqueIdleTrack, false, "default AlwaysOpaqueIdleTrack");
+                AssertEqual(defaults.MatchHoverColorToTaskbar, true, "default MatchHoverColorToTaskbar");
+                AssertEqual(defaults.HoverBackgroundColor, "#1C1F26", "default HoverBackgroundColor");
+                AssertEqual(defaults.AdaptiveTimeMarkerColor, true, "default AdaptiveTimeMarkerColor");
                 AssertEqual(defaults.Language, LocalizationService.AutoLanguage, "default Language");
 
                 string rawJson = File.ReadAllText(svc.ConfigFilePath);
@@ -562,6 +569,9 @@ internal static class Program
                 defaults.TickBaseHeight = 99;
                 defaults.HourLabelStep = 7;
                 defaults.TaskbarColor = "not-a-color";
+                defaults.HoverBackgroundColor = "bad";
+                defaults.MatchHoverColorToTaskbar = false;
+                defaults.AdaptiveTimeMarkerColor = false;
                 defaults.DisplayMode = MonitorDisplayMode.AllMonitors;
                 defaults.AlwaysOpaqueIdleTrack = true;
                 defaults.TickAlignment = TickAlignment.Bottom;
@@ -582,6 +592,9 @@ internal static class Program
                 AssertEqual(loaded.TickBaseHeight, 24, "TickBaseHeight clamped to 24");
                 AssertEqual(loaded.HourLabelStep, 1, "Invalid HourLabelStep normalized to 1");
                 AssertEqual(loaded.TaskbarColor, "#1C1F26", "invalid hex reset to default");
+                AssertEqual(loaded.HoverBackgroundColor, "#1C1F26", "invalid HoverBackgroundColor reset to default");
+                AssertEqual(loaded.MatchHoverColorToTaskbar, false, "MatchHoverColorToTaskbar round-trip");
+                AssertEqual(loaded.AdaptiveTimeMarkerColor, false, "AdaptiveTimeMarkerColor round-trip");
                 AssertEqual(loaded.DisplayMode, MonitorDisplayMode.AllMonitors, "DisplayMode round-trip");
                 AssertEqual(loaded.AlwaysOpaqueIdleTrack, true, "AlwaysOpaqueIdleTrack round-trip");
                 AssertEqual(loaded.TickAlignment, TickAlignment.Bottom, "TickAlignment round-trip");
@@ -708,6 +721,7 @@ internal static class Program
 
                 cfg.Language = LocalizationService.AutoLanguage;
                 var winAuto = new SettingsWindow(cfg, cfgSvc, calSvc);
+                AssertEqual(winAuto.ThemeMode, System.Windows.ThemeMode.System, "SettingsWindow must use ThemeMode.System");
                 winAuto.Close();
 
                 cfg.Language = LocalizationService.DefaultLanguage;
@@ -715,6 +729,9 @@ internal static class Program
                 AssertDefaultCalendarsTab(winEn);
                 AssertSaveCancelDirtyVisibility(winEn);
                 AssertComboDisplaysLabel(winEn);
+                AssertControlDependencies(winEn);
+                SystemThemeHelper.ApplyThemeResources(winEn.Resources, forceLightMode: true);
+                SystemThemeHelper.ApplyThemeResources(winEn.Resources, forceLightMode: false);
                 winEn.Close();
 
                 cfg.Language = LocalizationService.RussianLanguage;
@@ -809,6 +826,70 @@ internal static class Program
             string selectedText = combo.SelectedItem?.ToString() ?? string.Empty;
             Assert(!selectedText.Contains("ComboOption", StringComparison.Ordinal), $"{name}.SelectedItem.ToString() must return label, got '{selectedText}'");
         }
+    }
+
+    private static void AssertControlDependencies(SettingsWindow win)
+    {
+        var matchCheck = win.FindName("MatchTaskbarColorCheck") as System.Windows.Controls.CheckBox ?? throw new InvalidOperationException("Missing MatchTaskbarColorCheck");
+        var showIdleTrack = win.FindName("ShowTrackInIdleCheck") as System.Windows.Controls.CheckBox ?? throw new InvalidOperationException("Missing ShowTrackInIdleCheck");
+        var cardOpaqueIdle = win.FindName("CardAlwaysOpaqueIdleTrack") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardAlwaysOpaqueIdleTrack");
+        var cardTaskbarColor = win.FindName("CardTaskbarColor") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardTaskbarColor");
+        var cardTrackOpacity = win.FindName("CardTrackOpacity") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardTrackOpacity");
+        var idleHeightSlider = win.FindName("IdleTrackHeightSlider") as System.Windows.Controls.Slider ?? throw new InvalidOperationException("Missing IdleTrackHeightSlider");
+        var propInsetCheck = win.FindName("ProportionalIdleInsetCheck") as System.Windows.Controls.CheckBox ?? throw new InvalidOperationException("Missing ProportionalIdleInsetCheck");
+        var cardPropInset = win.FindName("CardProportionalIdleInset") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardProportionalIdleInset");
+        var cardActiveAccent = win.FindName("CardActiveShapeAccent") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardActiveShapeAccent");
+        var ticksCheck = win.FindName("ShowHourlyTicksCheck") as System.Windows.Controls.CheckBox ?? throw new InvalidOperationException("Missing ShowHourlyTicksCheck");
+        var cardHierTicks = win.FindName("CardHierarchical6hTicks") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardHierarchical6hTicks");
+        var cardTickColor = win.FindName("CardTickColor") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardTickColor");
+        var cardHourLabels = win.FindName("CardShowHourLabels") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardShowHourLabels");
+        var cardHourStep = win.FindName("CardHourLabelStep") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardHourLabelStep");
+        var timeMarkerCheck = win.FindName("ShowTimeMarkerCheck") as System.Windows.Controls.CheckBox ?? throw new InvalidOperationException("Missing ShowTimeMarkerCheck");
+        var timeMarkerPanel = win.FindName("TimeMarkerInnerPanel") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing TimeMarkerInnerPanel");
+        var cardAvoidCut = win.FindName("CardAvoidCuttingCardText") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardAvoidCuttingCardText");
+        var pastVisibleCheck = win.FindName("PastVisibleCheck") as System.Windows.Controls.CheckBox ?? throw new InvalidOperationException("Missing PastVisibleCheck");
+        var pastPanel = win.FindName("PastInnerPanel") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing PastInnerPanel");
+        var matchHoverCheck = win.FindName("MatchHoverColorToTaskbarCheck") as System.Windows.Controls.CheckBox ?? throw new InvalidOperationException("Missing MatchHoverColorToTaskbarCheck");
+        var cardHoverBgColor = win.FindName("CardHoverBgColor") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing CardHoverBgColor");
+        var adaptiveCursorCheck = win.FindName("AdaptiveTimeMarkerColorCheck") as System.Windows.Controls.CheckBox ?? throw new InvalidOperationException("Missing AdaptiveTimeMarkerColorCheck");
+        var rowTimeMarkerColor = win.FindName("RowTimeMarkerColor") as System.Windows.UIElement ?? throw new InvalidOperationException("Missing RowTimeMarkerColor");
+
+        matchCheck.IsChecked = true;
+        Assert(!cardTaskbarColor.IsEnabled && !cardTrackOpacity.IsEnabled, "Custom TaskbarColor and TrackOpacity must disable when MatchTaskbarColor is on");
+
+        matchCheck.IsChecked = false;
+        showIdleTrack.IsChecked = true;
+        Assert(cardTaskbarColor.IsEnabled && cardTrackOpacity.IsEnabled, "Custom TaskbarColor and TrackOpacity must enable when MatchTaskbarColor is off");
+
+        showIdleTrack.IsChecked = false;
+        Assert(!cardOpaqueIdle.IsEnabled, "AlwaysOpaqueIdleTrack must disable when ShowTrackInIdle is off");
+
+        idleHeightSlider.Value = 2;
+        Assert(!cardPropInset.IsEnabled && !cardActiveAccent.IsEnabled, "ProportionalIdleInset and ActiveShapeAccent must disable when IdleTrackHeight < 4");
+
+        idleHeightSlider.Value = 6;
+        propInsetCheck.IsChecked = true;
+        Assert(cardPropInset.IsEnabled && cardActiveAccent.IsEnabled, "ProportionalIdleInset and ActiveShapeAccent must enable when IdleTrackHeight >= 4");
+
+        matchHoverCheck.IsChecked = true;
+        Assert(!cardHoverBgColor.IsEnabled, "CardHoverBgColor must disable when MatchHoverColorToTaskbar is on");
+        matchHoverCheck.IsChecked = false;
+        Assert(cardHoverBgColor.IsEnabled, "CardHoverBgColor must enable when MatchHoverColorToTaskbar is off");
+
+        ticksCheck.IsChecked = false;
+        Assert(!cardHierTicks.IsEnabled && !cardTickColor.IsEnabled && !cardHourLabels.IsEnabled && !cardHourStep.IsEnabled, "Tick sub-options must disable when ShowHourlyTicks is off");
+
+        timeMarkerCheck.IsChecked = true;
+        adaptiveCursorCheck.IsChecked = true;
+        Assert(!rowTimeMarkerColor.IsEnabled, "RowTimeMarkerColor must disable when AdaptiveTimeMarkerColor is on");
+        adaptiveCursorCheck.IsChecked = false;
+        Assert(rowTimeMarkerColor.IsEnabled, "RowTimeMarkerColor must enable when AdaptiveTimeMarkerColor is off");
+
+        timeMarkerCheck.IsChecked = false;
+        Assert(!timeMarkerPanel.IsEnabled && !cardAvoidCut.IsEnabled, "TimeMarker sub-options and AvoidCuttingCardText must disable when ShowTimeMarker is off");
+
+        pastVisibleCheck.IsChecked = false;
+        Assert(!pastPanel.IsEnabled, "PastInnerPanel must disable when PastVisible is off");
     }
 
     private static void TestLocalizationDefaultsAndSwitching()
@@ -968,6 +1049,136 @@ internal static class Program
             0,
             1920);
         Assert(snapCoverage >= 0.98, "two side-by-side snapped windows must cover >= 0.98 of width");
+    }
+
+    private static void TestLightAndDarkThemeAdaptation()
+    {
+        var lightDict = new System.Windows.ResourceDictionary();
+        SystemThemeHelper.ApplyThemeResources(lightDict, forceLightMode: true);
+
+        var darkDict = new System.Windows.ResourceDictionary();
+        SystemThemeHelper.ApplyThemeResources(darkDict, forceLightMode: false);
+
+        var lightWinBg = (System.Windows.Media.SolidColorBrush)lightDict["WindowBgBrush"];
+        var darkWinBg = (System.Windows.Media.SolidColorBrush)darkDict["WindowBgBrush"];
+        var lightText = (System.Windows.Media.SolidColorBrush)lightDict["TextPrimaryBrush"];
+        var darkText = (System.Windows.Media.SolidColorBrush)darkDict["TextPrimaryBrush"];
+
+        Assert(lightWinBg.Color.R > 220 && darkWinBg.Color.R < 50, "WindowBgBrush must adapt to light vs dark theme");
+        Assert(lightText.Color.R < 50 && darkText.Color.R > 220, "TextPrimaryBrush must remain high-contrast in both themes");
+        Assert(lightDict.Contains("AccentBrush") && darkDict.Contains("AccentBrush"), "AccentBrush must be populated in both themes");
+
+        var white = System.Windows.Media.Color.FromRgb(0xFF, 0xFF, 0xFF);
+        var slateFallback = System.Windows.Media.Color.FromRgb(0x1E, 0x29, 0x3B);
+        var red = System.Windows.Media.Color.FromRgb(0xE5, 0x39, 0x35);
+
+        AssertEqual(TimelineRenderView.AdaptColorForBackdrop(white, isLightBackdrop: true, slateFallback), slateFallback,
+            "White marker/ticks must switch to dark slate on light backdrop");
+        AssertEqual(TimelineRenderView.AdaptColorForBackdrop(white, isLightBackdrop: false, slateFallback), white,
+            "White marker/ticks must remain white on dark backdrop");
+        AssertEqual(TimelineRenderView.AdaptColorForBackdrop(red, isLightBackdrop: true, slateFallback), red,
+            "Custom vivid red color must be preserved on light backdrop");
+    }
+
+    private static void TestScreenBackdropSampler()
+    {
+        byte[] blackBgra = new byte[4 * 4];
+        double blackLum = ScreenBackdropSampler.ComputeAverageLuminanceFromBgra(blackBgra, 2, 2, 8);
+        Assert(Math.Abs(blackLum - 0.0) < 1e-6, "Solid black pixels must have luminance 0.0");
+
+        byte[] whiteBgra = new byte[4 * 4];
+        for (int i = 0; i < whiteBgra.Length; i++)
+        {
+            whiteBgra[i] = 255;
+        }
+        double whiteLum = ScreenBackdropSampler.ComputeAverageLuminanceFromBgra(whiteBgra, 2, 2, 8);
+        Assert(Math.Abs(whiteLum - 1.0) < 1e-6, "Solid white pixels must have luminance 1.0");
+
+        Assert(!ScreenBackdropSampler.ResolveIsLightBackdrop(0.30, previousIsLight: null),
+            "Luminance 0.30 must initially resolve to dark backdrop");
+        Assert(ScreenBackdropSampler.ResolveIsLightBackdrop(0.70, previousIsLight: null),
+            "Luminance 0.70 must initially resolve to light backdrop");
+
+        Assert(!ScreenBackdropSampler.ResolveIsLightBackdrop(0.51, previousIsLight: false),
+            "Dark hysteresis must keep 0.51 dark");
+        Assert(ScreenBackdropSampler.ResolveIsLightBackdrop(0.56, previousIsLight: false),
+            "Dark hysteresis must switch to light above 0.54");
+
+        Assert(ScreenBackdropSampler.ResolveIsLightBackdrop(0.49, previousIsLight: true),
+            "Light hysteresis must keep 0.49 light");
+        Assert(!ScreenBackdropSampler.ResolveIsLightBackdrop(0.44, previousIsLight: true),
+            "Light hysteresis must switch to dark below 0.46");
+
+        AssertEqual(ScreenBackdropSampler.ResolveMonochromeMarkerColor(isLightBackdrop: true),
+            System.Windows.Media.Colors.Black,
+            "Light backdrop monochrome cursor must be black (#000000)");
+        AssertEqual(ScreenBackdropSampler.ResolveMonochromeMarkerColor(isLightBackdrop: false),
+            System.Windows.Media.Colors.White,
+            "Dark backdrop monochrome cursor must be white (#FFFFFF)");
+    }
+
+    private static void TestIdleToHoverMorphMath()
+    {
+        var idle = new System.Windows.Rect(100, 46, 80, 2);
+        var hover = new System.Windows.Rect(100, 5, 80, 38);
+
+        System.Windows.Rect atZero = TimelineRenderView.MorphRect(idle, hover, 0.0);
+        AssertEqual(atZero, idle, "MorphRect at 0.0 must match idle rect");
+
+        System.Windows.Rect atOne = TimelineRenderView.MorphRect(idle, hover, 1.0);
+        AssertEqual(atOne, hover, "MorphRect at 1.0 must match hover rect");
+
+        System.Windows.Rect atHalf = TimelineRenderView.MorphRect(idle, hover, 0.5);
+        Assert(Math.Abs(atHalf.Top - 25.5) < 1e-6 && Math.Abs(atHalf.Height - 20.0) < 1e-6,
+            "MorphRect at 0.5 must interpolate Top and Height cleanly");
+
+        System.Windows.Media.Color c0 = TimelineRenderView.LerpColor(System.Windows.Media.Colors.White, System.Windows.Media.Colors.Black, 0.0);
+        AssertEqual(c0, System.Windows.Media.Colors.White, "LerpColor at 0.0 must return start color");
+
+        System.Windows.Media.Color c1 = TimelineRenderView.LerpColor(System.Windows.Media.Colors.White, System.Windows.Media.Colors.Black, 1.0);
+        AssertEqual(c1, System.Windows.Media.Colors.Black, "LerpColor at 1.0 must return end color");
+
+        System.Windows.Media.Color cMid = TimelineRenderView.LerpColor(System.Windows.Media.Colors.White, System.Windows.Media.Colors.Black, 0.5);
+        Assert(cMid.R is 127 or 128 && cMid.G is 127 or 128 && cMid.B is 127 or 128,
+            "LerpColor at 0.5 must interpolate channels cleanly");
+    }
+
+    private static void TestIdleStrictTrackContainment()
+    {
+        int[] heights = [1, 2, 3, 4, 8, 12];
+        const double baselineY = 48.0;
+
+        foreach (int h in heights)
+        {
+            AppConfig cfg = AppConfig.CreateDefault();
+            cfg.IdleTrackHeight = h;
+            cfg.ActiveShapeAccent = true;
+            cfg.ProportionalIdleInset = true;
+            cfg.ShowTimeMarker = true;
+
+            AssertEqual(TimelineWindow.ComputeIdleVisualHeightDip(cfg), (double)h,
+                $"Idle visual height must stay within IdleTrackHeight={h}");
+
+            foreach (EventState state in new[] { EventState.Past, EventState.Upcoming, EventState.Active })
+            {
+                (double segY, double segH, _) = TimelineRenderView.ComputeIdleEventBand(h, true, true, state, baselineY);
+                Assert(segY >= baselineY - h - 1e-6 && segY + segH <= baselineY + 1e-6 && segH <= h + 1e-6,
+                    $"Idle event band for height={h}, state={state} must stay inside track bounds");
+            }
+        }
+    }
+
+    private static void TestHourLabelCentering()
+    {
+        double center = TimelineRenderView.ComputeHourLabelX(tickCenterX: 480.0, labelWidth: 28.0, totalWidth: 1920.0);
+        Assert(Math.Abs(center - 466.0) < 1e-6, "Centered label X must align label midpoint with tickCenterX");
+        Assert(Math.Abs((center + 14.0) - 480.0) < 1e-6, "Colon midpoint of HH:00 must sit at tickCenterX");
+
+        double leftEdge = TimelineRenderView.ComputeHourLabelX(tickCenterX: 0.5, labelWidth: 28.0, totalWidth: 1920.0);
+        AssertEqual(leftEdge, 2.0, "Left edge hour label must clamp at 2.0 px");
+
+        double rightEdge = TimelineRenderView.ComputeHourLabelX(tickCenterX: 1919.5, labelWidth: 28.0, totalWidth: 1920.0);
+        AssertEqual(rightEdge, 1890.0, "Right edge hour label must clamp 2.0 px inside totalWidth");
     }
 
     private sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler

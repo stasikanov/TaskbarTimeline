@@ -1346,6 +1346,14 @@ public sealed class IcsCalendarService : IDisposable
         public string? LastError { get; set; }
     }
 
+    private sealed class CalendarCacheMeta
+    {
+        public string CalendarId { get; set; } = string.Empty;
+        public string Url { get; set; } = string.Empty;
+        public DateTimeOffset? LastSuccessUtc { get; set; }
+        public string? LastError { get; set; }
+    }
+
     public sealed record TestCalendarResult(bool Success, int TodayEventCount, string Message);
 
     private static readonly JsonSerializerOptions CacheJsonOptions = new()
@@ -1357,8 +1365,8 @@ public sealed class IcsCalendarService : IDisposable
     private readonly string _cacheFilePath;
     private readonly HttpClient _httpClient;
     private readonly SemaphoreSlim _syncLock = new(1, 1);
-    private readonly object _cacheLock = new();
-    private readonly Dictionary<string, CachedCalendarEntry> _cache = new(StringComparer.Ordinal);
+    private readonly Lock _cacheLock = new();
+    private readonly Dictionary<string, CalendarCacheMeta> _cacheMeta = new(StringComparer.Ordinal);
     private readonly System.Threading.Timer _periodicTimer;
     private Func<AppConfig>? _configProvider;
     private int _currentIntervalMinutes = 60;
@@ -1450,6 +1458,8 @@ public sealed class IcsCalendarService : IDisposable
 
             int okCount = 0;
             int failCount = 0;
+            var fetched = new List<(CalendarSourceConfig Cal, string Url, string RawIcs, DateTimeOffset Utc)>();
+            var errors = new List<(CalendarSourceConfig Cal, string Url, string Error)>();
 
             foreach (CalendarSourceConfig cal in enabled)
             {
@@ -1459,45 +1469,75 @@ public sealed class IcsCalendarService : IDisposable
                     using HttpResponseMessage resp = await _httpClient.GetAsync(url, cancellationToken).ConfigureAwait(false);
                     resp.EnsureSuccessStatusCode();
                     string rawIcs = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-
-                    lock (_cacheLock)
-                    {
-                        _cache[cal.Id] = new CachedCalendarEntry
-                        {
-                            CalendarId = cal.Id,
-                            Url = url,
-                            RawIcs = rawIcs,
-                            LastSuccessUtc = DateTimeOffset.UtcNow,
-                            LastError = null
-                        };
-                    }
+                    fetched.Add((cal, url, rawIcs, DateTimeOffset.UtcNow));
                     okCount++;
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     failCount++;
-                    lock (_cacheLock)
-                    {
-                        if (_cache.TryGetValue(cal.Id, out CachedCalendarEntry? existing))
-                        {
-                            existing.LastError = ex.Message;
-                        }
-                        else
-                        {
-                            _cache[cal.Id] = new CachedCalendarEntry
-                            {
-                                CalendarId = cal.Id,
-                                Url = url,
-                                RawIcs = string.Empty,
-                                LastSuccessUtc = null,
-                                LastError = ex.Message
-                            };
-                        }
-                    }
+                    errors.Add((cal, url, ex.Message));
                 }
             }
 
-            SaveCacheToDisk();
+            lock (_cacheLock)
+            {
+                Dictionary<string, CachedCalendarEntry> diskCache = ReadCacheDictionaryFromDisk();
+                foreach ((CalendarSourceConfig cal, string url, string rawIcs, DateTimeOffset utc) in fetched)
+                {
+                    diskCache[cal.Id] = new CachedCalendarEntry
+                    {
+                        CalendarId = cal.Id,
+                        Url = url,
+                        RawIcs = rawIcs,
+                        LastSuccessUtc = utc,
+                        LastError = null
+                    };
+                    _cacheMeta[cal.Id] = new CalendarCacheMeta
+                    {
+                        CalendarId = cal.Id,
+                        Url = url,
+                        LastSuccessUtc = utc,
+                        LastError = null
+                    };
+                }
+
+                foreach ((CalendarSourceConfig cal, string url, string err) in errors)
+                {
+                    if (diskCache.TryGetValue(cal.Id, out CachedCalendarEntry? existing))
+                    {
+                        existing.LastError = err;
+                    }
+                    else
+                    {
+                        diskCache[cal.Id] = new CachedCalendarEntry
+                        {
+                            CalendarId = cal.Id,
+                            Url = url,
+                            RawIcs = string.Empty,
+                            LastSuccessUtc = null,
+                            LastError = err
+                        };
+                    }
+
+                    if (_cacheMeta.TryGetValue(cal.Id, out CalendarCacheMeta? meta))
+                    {
+                        meta.LastError = err;
+                    }
+                    else
+                    {
+                        _cacheMeta[cal.Id] = new CalendarCacheMeta
+                        {
+                            CalendarId = cal.Id,
+                            Url = url,
+                            LastSuccessUtc = null,
+                            LastError = err
+                        };
+                    }
+                }
+
+                WriteCacheDictionaryToDisk(diskCache);
+            }
+
             LastSyncUtc = DateTimeOffset.UtcNow;
             if (failCount == 0)
             {
@@ -1548,20 +1588,30 @@ public sealed class IcsCalendarService : IDisposable
                 return new TestCalendarResult(false, 0, errMsg);
             }
 
+            DateTimeOffset syncedUtc = DateTimeOffset.UtcNow;
             lock (_cacheLock)
             {
-                _cache[cal.Id] = new CachedCalendarEntry
+                Dictionary<string, CachedCalendarEntry> diskCache = ReadCacheDictionaryFromDisk();
+                diskCache[cal.Id] = new CachedCalendarEntry
                 {
                     CalendarId = cal.Id,
                     Url = url,
                     RawIcs = rawIcs,
-                    LastSuccessUtc = DateTimeOffset.UtcNow,
+                    LastSuccessUtc = syncedUtc,
+                    LastError = null
+                };
+                WriteCacheDictionaryToDisk(diskCache);
+
+                _cacheMeta[cal.Id] = new CalendarCacheMeta
+                {
+                    CalendarId = cal.Id,
+                    Url = url,
+                    LastSuccessUtc = syncedUtc,
                     LastError = null
                 };
             }
 
-            SaveCacheToDisk();
-            LastSyncUtc = DateTimeOffset.UtcNow;
+            LastSyncUtc = syncedUtc;
             _lastSyncSummaryKey = "SyncOkFmt";
             _lastSyncSummaryArgs = new object[] { 1, 1 };
 
@@ -1585,17 +1635,16 @@ public sealed class IcsCalendarService : IDisposable
     {
         lock (_cacheLock)
         {
-            if (_cache.TryGetValue(calendarId, out CachedCalendarEntry? existing))
+            if (_cacheMeta.TryGetValue(calendarId, out CalendarCacheMeta? meta))
             {
-                existing.LastError = errorMessage;
+                meta.LastError = errorMessage;
             }
             else
             {
-                _cache[calendarId] = new CachedCalendarEntry
+                _cacheMeta[calendarId] = new CalendarCacheMeta
                 {
                     CalendarId = calendarId,
                     Url = url,
-                    RawIcs = string.Empty,
                     LastSuccessUtc = null,
                     LastError = errorMessage
                 };
@@ -1633,25 +1682,36 @@ public sealed class IcsCalendarService : IDisposable
 
     public void SetCachedCalendarPayload(string calendarId, string url, string rawIcs)
     {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        string normalizedUrl = CalendarSourceConfig.NormalizeUrl(url);
         lock (_cacheLock)
         {
-            _cache[calendarId] = new CachedCalendarEntry
+            Dictionary<string, CachedCalendarEntry> diskCache = ReadCacheDictionaryFromDisk();
+            diskCache[calendarId] = new CachedCalendarEntry
             {
                 CalendarId = calendarId,
-                Url = CalendarSourceConfig.NormalizeUrl(url),
+                Url = normalizedUrl,
                 RawIcs = rawIcs,
-                LastSuccessUtc = DateTimeOffset.UtcNow,
+                LastSuccessUtc = now,
+                LastError = null
+            };
+            WriteCacheDictionaryToDisk(diskCache);
+
+            _cacheMeta[calendarId] = new CalendarCacheMeta
+            {
+                CalendarId = calendarId,
+                Url = normalizedUrl,
+                LastSuccessUtc = now,
                 LastError = null
             };
         }
-        SaveCacheToDisk();
     }
 
     public string? GetCalendarStatusError(string calendarId)
     {
         lock (_cacheLock)
         {
-            return _cache.TryGetValue(calendarId, out CachedCalendarEntry? entry) ? entry.LastError : null;
+            return _cacheMeta.TryGetValue(calendarId, out CalendarCacheMeta? entry) ? entry.LastError : null;
         }
     }
 
@@ -1664,6 +1724,7 @@ public sealed class IcsCalendarService : IDisposable
         List<(CalendarSourceConfig Cal, string RawIcs)> snapshot = new();
         lock (_cacheLock)
         {
+            Dictionary<string, CachedCalendarEntry> diskCache = ReadCacheDictionaryFromDisk();
             foreach (CalendarSourceConfig cal in config.Calendars)
             {
                 if (!cal.IsEnabled)
@@ -1671,7 +1732,7 @@ public sealed class IcsCalendarService : IDisposable
                     continue;
                 }
 
-                if (_cache.TryGetValue(cal.Id, out CachedCalendarEntry? entry) && !string.IsNullOrWhiteSpace(entry.RawIcs))
+                if (diskCache.TryGetValue(cal.Id, out CachedCalendarEntry? entry) && !string.IsNullOrWhiteSpace(entry.RawIcs))
                 {
                     snapshot.Add((cal, entry.RawIcs));
                 }
@@ -1706,14 +1767,8 @@ public sealed class IcsCalendarService : IDisposable
     {
         try
         {
-            if (!File.Exists(_cacheFilePath))
-            {
-                return;
-            }
-
-            string json = File.ReadAllText(_cacheFilePath, Encoding.UTF8);
-            var entries = JsonSerializer.Deserialize<Dictionary<string, CachedCalendarEntry>>(json, CacheJsonOptions);
-            if (entries is null)
+            Dictionary<string, CachedCalendarEntry> entries = ReadCacheDictionaryFromDisk();
+            if (entries.Count == 0)
             {
                 return;
             }
@@ -1721,12 +1776,18 @@ public sealed class IcsCalendarService : IDisposable
             DateTimeOffset? latestSuccess = null;
             lock (_cacheLock)
             {
-                _cache.Clear();
+                _cacheMeta.Clear();
                 foreach ((string key, CachedCalendarEntry val) in entries)
                 {
                     if (val is not null)
                     {
-                        _cache[key] = val;
+                        _cacheMeta[key] = new CalendarCacheMeta
+                        {
+                            CalendarId = val.CalendarId,
+                            Url = val.Url,
+                            LastSuccessUtc = val.LastSuccessUtc,
+                            LastError = val.LastError
+                        };
                         if (val.LastSuccessUtc.HasValue && (!latestSuccess.HasValue || val.LastSuccessUtc.Value > latestSuccess.Value))
                         {
                             latestSuccess = val.LastSuccessUtc.Value;
@@ -1747,16 +1808,31 @@ public sealed class IcsCalendarService : IDisposable
         }
     }
 
-    private void SaveCacheToDisk()
+    private Dictionary<string, CachedCalendarEntry> ReadCacheDictionaryFromDisk()
     {
         try
         {
-            Dictionary<string, CachedCalendarEntry> snapshot;
-            lock (_cacheLock)
+            if (!File.Exists(_cacheFilePath))
             {
-                snapshot = new Dictionary<string, CachedCalendarEntry>(_cache, StringComparer.Ordinal);
+                return new Dictionary<string, CachedCalendarEntry>(StringComparer.Ordinal);
             }
 
+            using FileStream fs = File.OpenRead(_cacheFilePath);
+            var entries = JsonSerializer.Deserialize<Dictionary<string, CachedCalendarEntry>>(fs, CacheJsonOptions);
+            return entries is not null
+                ? new Dictionary<string, CachedCalendarEntry>(entries, StringComparer.Ordinal)
+                : new Dictionary<string, CachedCalendarEntry>(StringComparer.Ordinal);
+        }
+        catch
+        {
+            return new Dictionary<string, CachedCalendarEntry>(StringComparer.Ordinal);
+        }
+    }
+
+    private void WriteCacheDictionaryToDisk(Dictionary<string, CachedCalendarEntry> snapshot)
+    {
+        try
+        {
             string? dir = Path.GetDirectoryName(_cacheFilePath);
             if (!string.IsNullOrWhiteSpace(dir))
             {
@@ -1764,8 +1840,10 @@ public sealed class IcsCalendarService : IDisposable
             }
 
             string tmp = _cacheFilePath + ".tmp";
-            string json = JsonSerializer.Serialize(snapshot, CacheJsonOptions);
-            File.WriteAllText(tmp, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            using (FileStream fs = File.Create(tmp))
+            {
+                JsonSerializer.Serialize(fs, snapshot, CacheJsonOptions);
+            }
             File.Move(tmp, _cacheFilePath, overwrite: true);
         }
         catch

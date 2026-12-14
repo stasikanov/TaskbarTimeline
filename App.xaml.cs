@@ -1,15 +1,12 @@
 using System.Globalization;
 using System.IO;
 using System.Windows;
-using System.Windows.Resources;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using TaskbarTimeline.Interop;
 using TaskbarTimeline.Models;
 using TaskbarTimeline.Services;
 using TaskbarTimeline.UI;
-using Drawing = System.Drawing;
-using Forms = System.Windows.Forms;
 
 namespace TaskbarTimeline;
 
@@ -17,6 +14,11 @@ public partial class App : System.Windows.Application
 {
     private const string MutexName = @"Local\TaskbarTimeline_SingleInstance_Mutex";
     private const string OpenSettingsEventName = @"Local\TaskbarTimeline_OpenSettings_Event";
+
+    private const uint TrayCmdSettings = 1;
+    private const uint TrayCmdSync = 2;
+    private const uint TrayCmdToggleHide = 3;
+    private const uint TrayCmdExit = 4;
 
     private Mutex? _instanceMutex;
     private EventWaitHandle? _openSettingsEvent;
@@ -30,12 +32,7 @@ public partial class App : System.Windows.Application
     private bool _isPreviewHoverPinned;
     private SettingsWindow? _settingsWindow;
 
-    private Forms.NotifyIcon? _notifyIcon;
-    private Forms.ToolStripMenuItem? _settingsMenuItem;
-    private Forms.ToolStripMenuItem? _syncMenuItem;
-    private Forms.ToolStripMenuItem? _toggleHideMenuItem;
-    private Forms.ToolStripMenuItem? _exitMenuItem;
-    private Drawing.Icon? _trayIcon;
+    private TrayIconController? _trayController;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -76,7 +73,11 @@ public partial class App : System.Windows.Application
         AutostartService.SetEnabled(config.AutostartEnabled);
 
         _calendarService = new IcsCalendarService();
-        _calendarService.CalendarsUpdated += (_, _) => Dispatcher.BeginInvoke(UpdateTrayMenuLabels);
+        _calendarService.CalendarsUpdated += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            UpdateTrayMenuLabels();
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => MemoryTrimHelper.TrimMemory(aggressive: false));
+        });
         LocalizationService.LanguageChanged += (_, _) => Dispatcher.BeginInvoke(UpdateTrayMenuLabels);
 
         SyncTimelineWindows(config);
@@ -89,6 +90,7 @@ public partial class App : System.Windows.Application
 
         _calendarService.StartPeriodicSync(() => _configService.CurrentConfig, config.SyncIntervalMinutes);
         _ = _calendarService.SyncNowAsync(config);
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => MemoryTrimHelper.TrimMemory(aggressive: false));
     }
 
     private void RegisterGlobalExceptionHandlers()
@@ -137,71 +139,62 @@ public partial class App : System.Windows.Application
 
     private void InitializeTrayIcon()
     {
-        _trayIcon = LoadAppIcon();
+        _trayController = new TrayIconController(
+            "TaskbarTimeline",
+            BuildTrayMenuItems,
+            OnTrayCommand,
+            () => Dispatcher.BeginInvoke(OpenSettingsWindow));
+    }
 
-        var menu = new Forms.ContextMenuStrip();
-        menu.Opening += (_, _) => UpdateTrayMenuLabels();
+    private IReadOnlyList<TrayMenuItem> BuildTrayMenuItems()
+    {
+        string settingsLabel = LocalizationService.Get("TraySettings");
+        string lastSync = _calendarService?.LastSyncUtc.HasValue == true
+            ? _calendarService.LastSyncUtc.Value.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
+            : LocalizationService.Get("TrayNever");
+        string syncLabel = LocalizationService.Format("TraySyncNowWithTime", lastSync);
+        string toggleLabel = _isManuallyHidden
+            ? LocalizationService.Get("TrayShow")
+            : LocalizationService.Get("TrayHide");
+        string exitLabel = LocalizationService.Get("TrayExit");
 
-        _settingsMenuItem = new Forms.ToolStripMenuItem(LocalizationService.Get("TraySettings"));
-        _settingsMenuItem.Click += (_, _) => Dispatcher.BeginInvoke(OpenSettingsWindow);
+        return
+        [
+            new TrayMenuItem(TrayCmdSettings, settingsLabel),
+            new TrayMenuItem(TrayCmdSync, syncLabel),
+            new TrayMenuItem(TrayCmdToggleHide, toggleLabel),
+            new TrayMenuItem(0, string.Empty, IsSeparator: true),
+            new TrayMenuItem(TrayCmdExit, exitLabel)
+        ];
+    }
 
-        _syncMenuItem = new Forms.ToolStripMenuItem();
-        _syncMenuItem.Click += (_, _) => Dispatcher.BeginInvoke(async () =>
+    private void OnTrayCommand(uint commandId)
+    {
+        switch (commandId)
         {
-            if (_calendarService is not null && _configService is not null)
-            {
-                await _calendarService.SyncNowAsync(_configService.CurrentConfig);
-            }
-        });
-
-        _toggleHideMenuItem = new Forms.ToolStripMenuItem();
-        _toggleHideMenuItem.Click += (_, _) => Dispatcher.BeginInvoke(ToggleManualHiddenAll);
-
-        _exitMenuItem = new Forms.ToolStripMenuItem(LocalizationService.Get("TrayExit"));
-        _exitMenuItem.Click += (_, _) => Dispatcher.BeginInvoke(() => Shutdown(0));
-
-        menu.Items.Add(_settingsMenuItem);
-        menu.Items.Add(_syncMenuItem);
-        menu.Items.Add(_toggleHideMenuItem);
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(_exitMenuItem);
-
-        _notifyIcon = new Forms.NotifyIcon
-        {
-            Icon = _trayIcon,
-            Text = "TaskbarTimeline",
-            Visible = true,
-            ContextMenuStrip = menu
-        };
-        _notifyIcon.DoubleClick += (_, _) => Dispatcher.BeginInvoke(OpenSettingsWindow);
+            case TrayCmdSettings:
+                Dispatcher.BeginInvoke(OpenSettingsWindow);
+                break;
+            case TrayCmdSync:
+                Dispatcher.BeginInvoke(async () =>
+                {
+                    if (_calendarService is not null && _configService is not null)
+                    {
+                        await _calendarService.SyncNowAsync(_configService.CurrentConfig);
+                    }
+                });
+                break;
+            case TrayCmdToggleHide:
+                Dispatcher.BeginInvoke(ToggleManualHiddenAll);
+                break;
+            case TrayCmdExit:
+                Dispatcher.BeginInvoke(() => Shutdown(0));
+                break;
+        }
     }
 
     private void UpdateTrayMenuLabels()
     {
-        if (_settingsMenuItem is not null)
-        {
-            _settingsMenuItem.Text = LocalizationService.Get("TraySettings");
-        }
-
-        if (_syncMenuItem is not null && _calendarService is not null)
-        {
-            string lastSync = _calendarService.LastSyncUtc.HasValue
-                ? _calendarService.LastSyncUtc.Value.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
-                : LocalizationService.Get("TrayNever");
-            _syncMenuItem.Text = LocalizationService.Format("TraySyncNowWithTime", lastSync);
-        }
-
-        if (_toggleHideMenuItem is not null)
-        {
-            _toggleHideMenuItem.Text = _isManuallyHidden
-                ? LocalizationService.Get("TrayShow")
-                : LocalizationService.Get("TrayHide");
-        }
-
-        if (_exitMenuItem is not null)
-        {
-            _exitMenuItem.Text = LocalizationService.Get("TrayExit");
-        }
     }
 
     private void ToggleManualHiddenAll()
@@ -347,7 +340,11 @@ public partial class App : System.Windows.Application
             SyncTimelineWindows(savedCfg);
             _ = _calendarService.SyncNowAsync(savedCfg);
         };
-        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Closed += (_, _) =>
+        {
+            _settingsWindow = null;
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => MemoryTrimHelper.TrimMemory(aggressive: true));
+        };
         _settingsWindow.Show();
         _settingsWindow.Activate();
     }
@@ -361,24 +358,6 @@ public partial class App : System.Windows.Application
             _calendarService?.UpdateSyncInterval(reloaded.SyncIntervalMinutes);
             SyncTimelineWindows(reloaded);
         });
-    }
-
-    private static Drawing.Icon LoadAppIcon()
-    {
-        try
-        {
-            StreamResourceInfo? info = GetResourceStream(new Uri("pack://application:,,,/Resources/app.ico"));
-            if (info?.Stream is not null)
-            {
-                using Stream s = info.Stream;
-                return new Drawing.Icon(s);
-            }
-        }
-        catch
-        {
-        }
-
-        return (Drawing.Icon)Drawing.SystemIcons.Application.Clone();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -395,15 +374,8 @@ public partial class App : System.Windows.Application
             _openSettingsEvent = null;
         }
 
-        if (_notifyIcon is not null)
-        {
-            _notifyIcon.Visible = false;
-            _notifyIcon.Dispose();
-            _notifyIcon = null;
-        }
-
-        _trayIcon?.Dispose();
-        _trayIcon = null;
+        _trayController?.Dispose();
+        _trayController = null;
 
         SystemEvents.DisplaySettingsChanged -= OnSystemDisplaySettingsChanged;
 

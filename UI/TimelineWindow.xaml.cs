@@ -26,6 +26,7 @@ public partial class TimelineWindow : Window
     private DateTime _currentCivilDate;
     private DateTimeOffset _lastTickUtc = DateTimeOffset.UtcNow;
     private double _nowFraction;
+    private double _lastRenderedMarkerX = double.NaN;
     private bool _isExpanded;
     private bool _isPreviewHoverPinned;
     private bool _isClosing;
@@ -73,11 +74,13 @@ public partial class TimelineWindow : Window
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
         SystemEvents.DisplaySettingsChanged += OnSystemDisplayOrTimeChanged;
         SystemEvents.TimeChanged += OnSystemDisplayOrTimeChanged;
+        SystemEvents.UserPreferenceChanged += OnSystemUserPreferenceChanged;
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
         _appBarController.AttachAndRegister();
+        _lastRenderedMarkerX = double.NaN;
         UpdateAppBarGeometry();
     }
 
@@ -100,6 +103,7 @@ public partial class TimelineWindow : Window
         _hoverDelayTimer.Interval = TimeSpan.FromMilliseconds(_config.HoverDelayMs);
         _leaveDelayTimer.Interval = TimeSpan.FromMilliseconds(_config.LeaveDelayMs);
 
+        _lastRenderedMarkerX = double.NaN;
         UpdateAppBarGeometry();
         if (_isExpanded)
         {
@@ -139,24 +143,14 @@ public partial class TimelineWindow : Window
 
     private void UpdateAppBarGeometry()
     {
+        _lastRenderedMarkerX = double.NaN;
         double idleVisualHeight = ComputeIdleVisualHeightDip(_config);
         _appBarController.UpdateAppBarPosition(_config.IdleTrackHeight, _config.TaskbarOffsetY, idleVisualHeight);
     }
 
-    private static double ComputeIdleVisualHeightDip(AppConfig cfg)
+    public static double ComputeIdleVisualHeightDip(AppConfig cfg)
     {
-        double maxH = cfg.IdleTrackHeight;
-        if (cfg.ActiveVisible && cfg.ActiveShapeAccent && cfg.IdleTrackHeight <= 3)
-        {
-            maxH = Math.Max(maxH, cfg.IdleTrackHeight + 2.0);
-        }
-
-        if (cfg.ShowTimeMarker)
-        {
-            maxH = Math.Max(maxH, Math.Max(cfg.IdleTrackHeight + 2.0, 6.0));
-        }
-
-        return maxH;
+        return Math.Max(1, cfg.IdleTrackHeight);
     }
 
     private void OnCalendarsUpdated(object? sender, EventArgs e)
@@ -168,7 +162,8 @@ public partial class TimelineWindow : Window
     {
         Dispatcher.BeginInvoke(() =>
         {
-            UpdateAppBarGeometry();
+            _lastRenderedMarkerX = double.NaN;
+        UpdateAppBarGeometry();
             _maximizedMonitor.EvaluateNow();
             RenderView.InvalidateTaskbarThemeCache();
             RenderView.InvalidateVisual();
@@ -181,7 +176,8 @@ public partial class TimelineWindow : Window
         {
             Dispatcher.BeginInvoke(() =>
             {
-                UpdateAppBarGeometry();
+                _lastRenderedMarkerX = double.NaN;
+        UpdateAppBarGeometry();
                 RefreshEventsAndNow(forceReloadEvents: true);
                 if (IsPrimaryMonitor)
                 {
@@ -195,10 +191,23 @@ public partial class TimelineWindow : Window
     {
         Dispatcher.BeginInvoke(() =>
         {
-            UpdateAppBarGeometry();
+            _lastRenderedMarkerX = double.NaN;
+        UpdateAppBarGeometry();
             _maximizedMonitor.EvaluateNow();
             RefreshEventsAndNow(forceReloadEvents: true);
         });
+    }
+
+    private void OnSystemUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is UserPreferenceCategory.Color or UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle or UserPreferenceCategory.Desktop)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                RenderView.InvalidateTaskbarThemeCache();
+                RenderView.InvalidateVisual();
+            });
+        }
     }
 
     private void OnTick(object? sender, EventArgs e)
@@ -226,9 +235,15 @@ public partial class TimelineWindow : Window
             }
         }
 
+        bool anyStateChanged = false;
         foreach (TimelineEvent ev in _todayEvents)
         {
+            EventState prev = ev.State;
             ev.UpdateState(nowInTz, _config.PreStartTriggerSec);
+            if (ev.State != prev)
+            {
+                anyStateChanged = true;
+            }
         }
 
         DateTime dayStartLocal = DateTime.SpecifyKind(_currentCivilDate, DateTimeKind.Unspecified);
@@ -239,7 +254,18 @@ public partial class TimelineWindow : Window
         if (totalSec <= 0) totalSec = 86400.0;
 
         _nowFraction = Math.Clamp((nowInTz - dayStart).TotalSeconds / totalSec, 0.0, 1.0);
-        RenderView.UpdateTimelineData(_todayEvents, _currentCivilDate, tz, _nowFraction, _config);
+        double markerX = _nowFraction * Math.Max(1.0, RenderView.ActualWidth);
+        bool shouldRedraw = forceReloadEvents
+            || anyStateChanged
+            || _isExpanded
+            || double.IsNaN(_lastRenderedMarkerX)
+            || Math.Abs(markerX - _lastRenderedMarkerX) >= 0.5;
+
+        if (shouldRedraw)
+        {
+            _lastRenderedMarkerX = markerX;
+            RenderView.UpdateTimelineData(_todayEvents, _currentCivilDate, tz, _nowFraction, _config);
+        }
     }
 
     private void OnRenderViewMouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
@@ -323,7 +349,7 @@ public partial class TimelineWindow : Window
         CardTooltipPopup.IsOpen = false;
         AnimateExpandProgress(target: 0.0, onCompleted: () =>
         {
-            if (!_isExpanded && !_isClosing)
+            if (!_isExpanded && !_isClosing && RenderView.ExpandProgress <= 0.01)
             {
                 _appBarController.SetHoverGeometry(_config.HoverHeight, _config.TaskbarOffsetY, isExpanded: false);
             }
@@ -335,7 +361,7 @@ public partial class TimelineWindow : Window
         var anim = new DoubleAnimation
         {
             To = target,
-            Duration = TimeSpan.FromMilliseconds(140),
+            Duration = TimeSpan.FromMilliseconds(180),
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
             FillBehavior = FillBehavior.HoldEnd
         };
@@ -356,7 +382,11 @@ public partial class TimelineWindow : Window
             return;
         }
 
-        System.Windows.Media.Color accentColor = ParseHexColorHelper(info.AccentHex);
+        bool isLightTheme = RenderView.IsCurrentBackdropLight();
+        System.Windows.Media.Color rawAccent = ParseHexColorHelper(info.AccentHex);
+        System.Windows.Media.Color accentColor = isLightTheme
+            ? TimelineRenderView.DarkenIfTooBrightForLightBackdrop(rawAccent, 0.34)
+            : rawAccent;
         var accentBrush = new SolidColorBrush(accentColor);
         accentBrush.Freeze();
         TooltipAccentDot.Fill = accentBrush;
@@ -369,10 +399,12 @@ public partial class TimelineWindow : Window
             _ => LocalizationService.Get("StateUpcoming")
         };
 
-        var badgeBg = new SolidColorBrush(System.Windows.Media.Color.FromArgb(44, accentColor.R, accentColor.G, accentColor.B));
+        var badgeBg = new SolidColorBrush(System.Windows.Media.Color.FromArgb(isLightTheme ? (byte)36 : (byte)44, accentColor.R, accentColor.G, accentColor.B));
         badgeBg.Freeze();
         TooltipStatusBadge.Background = badgeBg;
         TooltipStatusText.Foreground = accentBrush;
+
+        ApplyTooltipTheme(isLightTheme);
 
         TooltipTitleText.Text = info.Title;
 
@@ -399,6 +431,35 @@ public partial class TimelineWindow : Window
         CardTooltipPopup.HorizontalOffset = popupX;
         CardTooltipPopup.VerticalOffset = popupY;
         CardTooltipPopup.IsOpen = true;
+    }
+
+    private void ApplyTooltipTheme(bool isLightTheme)
+    {
+        if (isLightTheme)
+        {
+            TooltipBorder.Background = CreateFrozenColorBrush(0xF7, 0xFB, 0xFB, 0xFB);
+            TooltipBorder.BorderBrush = CreateFrozenColorBrush(0x28, 0x00, 0x00, 0x00);
+            TooltipTitleText.Foreground = CreateFrozenColorBrush(0xFF, 0x18, 0x18, 0x1B);
+            TooltipTimeText.Foreground = CreateFrozenColorBrush(0xFF, 0x33, 0x41, 0x55);
+            TooltipCalendarText.Foreground = CreateFrozenColorBrush(0xFF, 0x64, 0x74, 0x8B);
+            TooltipOverlapText.Foreground = CreateFrozenColorBrush(0xFF, 0xB4, 0x53, 0x09);
+        }
+        else
+        {
+            TooltipBorder.Background = CreateFrozenColorBrush(0xF2, 0x17, 0x19, 0x1E);
+            TooltipBorder.BorderBrush = CreateFrozenColorBrush(0x33, 0xFF, 0xFF, 0xFF);
+            TooltipTitleText.Foreground = CreateFrozenColorBrush(0xFF, 0xFF, 0xFF, 0xFF);
+            TooltipTimeText.Foreground = CreateFrozenColorBrush(0xFF, 0xE2, 0xE8, 0xF0);
+            TooltipCalendarText.Foreground = CreateFrozenColorBrush(0xFF, 0x94, 0xA3, 0xB8);
+            TooltipOverlapText.Foreground = CreateFrozenColorBrush(0xFF, 0xFB, 0xBF, 0x24);
+        }
+    }
+
+    private static SolidColorBrush CreateFrozenColorBrush(byte a, byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(a, r, g, b));
+        brush.Freeze();
+        return brush;
     }
 
     private static System.Windows.Media.Color ParseHexColorHelper(string? hex)
@@ -430,6 +491,7 @@ public partial class TimelineWindow : Window
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
         SystemEvents.DisplaySettingsChanged -= OnSystemDisplayOrTimeChanged;
         SystemEvents.TimeChanged -= OnSystemDisplayOrTimeChanged;
+        SystemEvents.UserPreferenceChanged -= OnSystemUserPreferenceChanged;
 
         _fullscreenMonitor.Dispose();
         _maximizedMonitor.Dispose();
@@ -468,6 +530,9 @@ public sealed class TimelineRenderView : FrameworkElement
     private bool? _cachedLightTaskbar;
     private System.Windows.Media.Color? _cachedTaskbarColor;
     private bool _hasMaximizedWindowOnMonitor;
+    private bool? _cachedTransparentBackdropLight;
+    private double _lastBackdropSampleX = double.NaN;
+    private DateTime _lastBackdropSampleUtc = DateTime.MinValue;
 
     public event EventHandler<HoveredCardInfo?>? HoveredCardChanged;
 
@@ -508,6 +573,9 @@ public sealed class TimelineRenderView : FrameworkElement
     {
         _cachedLightTaskbar = null;
         _cachedTaskbarColor = null;
+        _cachedTransparentBackdropLight = null;
+        _lastBackdropSampleX = double.NaN;
+        _lastBackdropSampleUtc = DateTime.MinValue;
     }
 
     public void SetHasMaximizedWindowOnMonitor(bool hasMaximized)
@@ -518,7 +586,80 @@ public sealed class TimelineRenderView : FrameworkElement
         }
 
         _hasMaximizedWindowOnMonitor = hasMaximized;
+        _cachedTransparentBackdropLight = null;
+        _lastBackdropSampleUtc = DateTime.MinValue;
         InvalidateVisual();
+    }
+
+    public static System.Windows.Rect MorphRect(System.Windows.Rect from, System.Windows.Rect to, double progress)
+    {
+        double t = Math.Clamp(progress, 0.0, 1.0);
+        double left = from.Left + (to.Left - from.Left) * t;
+        double top = from.Top + (to.Top - from.Top) * t;
+        double right = from.Right + (to.Right - from.Right) * t;
+        double bottom = from.Bottom + (to.Bottom - from.Bottom) * t;
+        return new System.Windows.Rect(left, top, Math.Max(1.0, right - left), Math.Max(1.0, bottom - top));
+    }
+
+    public static System.Windows.Media.Color LerpColor(System.Windows.Media.Color from, System.Windows.Media.Color to, double progress)
+    {
+        double t = Math.Clamp(progress, 0.0, 1.0);
+        byte a = (byte)Math.Clamp(Math.Round(from.A + (to.A - from.A) * t), 0, 255);
+        byte r = (byte)Math.Clamp(Math.Round(from.R + (to.R - from.R) * t), 0, 255);
+        byte g = (byte)Math.Clamp(Math.Round(from.G + (to.G - from.G) * t), 0, 255);
+        byte b = (byte)Math.Clamp(Math.Round(from.B + (to.B - from.B) * t), 0, 255);
+        return System.Windows.Media.Color.FromArgb(a, r, g, b);
+    }
+
+    public bool IsCurrentBackdropLight()
+    {
+        ResolveHoverBackgroundColor(out bool isLightTheme);
+        return isLightTheme;
+    }
+
+    private System.Windows.Media.Color ResolveHoverBackgroundColor(out bool isLightTheme)
+    {
+        if (_config.MatchHoverColorToTaskbar)
+        {
+            System.Windows.Media.Color col = GetTaskbarBaseColor(IsSystemLightTheme());
+            isLightTheme = (0.299 * col.R + 0.587 * col.G + 0.114 * col.B) > 140;
+            return col;
+        }
+
+        System.Windows.Media.Color custom = ParseHexColor(_config.HoverBackgroundColor);
+        isLightTheme = (0.299 * custom.R + 0.587 * custom.G + 0.114 * custom.B) > 140;
+        return custom;
+    }
+
+    public static System.Windows.Media.Color AdaptColorForBackdrop(
+        System.Windows.Media.Color color,
+        bool isLightBackdrop,
+        System.Windows.Media.Color lightFallbackColor)
+    {
+        if (!isLightBackdrop)
+        {
+            return color;
+        }
+
+        double lum = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B;
+        return lum > 220.0 ? lightFallbackColor : color;
+    }
+
+    public static System.Windows.Media.Color DarkenIfTooBrightForLightBackdrop(
+        System.Windows.Media.Color color,
+        double blendToBlack = 0.25)
+    {
+        double lum = 0.299 * color.R + 0.587 * color.G + 0.114 * color.B;
+        if (lum <= 175.0)
+        {
+            return color;
+        }
+
+        double factor = Math.Clamp(blendToBlack, 0.0, 0.85);
+        byte r = (byte)Math.Clamp(Math.Round(color.R * (1.0 - factor)), 0, 255);
+        byte g = (byte)Math.Clamp(Math.Round(color.G * (1.0 - factor)), 0, 255);
+        byte b = (byte)Math.Clamp(Math.Round(color.B * (1.0 - factor)), 0, 255);
+        return System.Windows.Media.Color.FromRgb(r, g, b);
     }
 
     private void OnMouseMoveInternal(object sender, System.Windows.Input.MouseEventArgs e)
@@ -586,7 +727,7 @@ public sealed class TimelineRenderView : FrameworkElement
 
         double width = ActualWidth;
         double totalHeight = ActualHeight;
-        if (width <= 1 || totalHeight <= 1)
+        if (width < 1 || totalHeight < 1)
         {
             return;
         }
@@ -596,7 +737,7 @@ public sealed class TimelineRenderView : FrameworkElement
         DpiScale dpi = VisualTreeHelper.GetDpi(this);
         double snappedBottom = Math.Floor(baselineY * dpi.DpiScaleY) / dpi.DpiScaleY;
 
-        if (progress <= 0.02)
+        if (progress <= 0.001)
         {
             RenderIdle(dc, width, snappedBottom);
         }
@@ -608,53 +749,114 @@ public sealed class TimelineRenderView : FrameworkElement
 
     private void RenderIdle(DrawingContext dc, double width, double baselineY)
     {
-        double hitTop = Math.Max(0.0, baselineY - _config.IdleTrackHeight);
-        var hitBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
-        hitBrush.Freeze();
-        dc.DrawRectangle(hitBrush, null, new System.Windows.Rect(0, hitTop, width, baselineY - hitTop));
+        double trackH = Math.Max(1, _config.IdleTrackHeight);
+        double trackTop = Math.Max(0.0, baselineY - trackH);
+        var trackRect = new System.Windows.Rect(0, trackTop, width, Math.Max(1.0, baselineY - trackTop));
 
-        if (_config.ShowTrackInIdle)
+        dc.PushClip(new RectangleGeometry(trackRect));
+        try
         {
-            bool shouldDrawOpaqueTrack = _config.AlwaysOpaqueIdleTrack || _hasMaximizedWindowOnMonitor;
-            if (shouldDrawOpaqueTrack)
+            var hitBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
+            hitBrush.Freeze();
+            dc.DrawRectangle(hitBrush, null, trackRect);
+
+            System.Windows.Media.Color trackBase = ResolveTrackColor(out bool isLightTheme);
+            bool shouldDrawOpaqueTrack = _config.ShowTrackInIdle && (_config.AlwaysOpaqueIdleTrack || _hasMaximizedWindowOnMonitor);
+            double effectiveTrackOpacity = _config.MatchTaskbarColor ? 1.0 : _config.TrackOpacity;
+            if (shouldDrawOpaqueTrack && effectiveTrackOpacity > 0.0)
             {
-                System.Windows.Media.Color trackBase = ResolveTrackColor(out _);
-                var trackBrush = CreateFrozenBrush(trackBase, 1.0);
-                dc.DrawRectangle(trackBrush, null, new System.Windows.Rect(0, baselineY - _config.IdleTrackHeight, width, _config.IdleTrackHeight));
-            }
-        }
-
-        if (_config.IdleOverlapPriority == IdleOverlapPriority.PastUpcomingActive)
-        {
-            DrawIdleEventsByState(dc, width, baselineY, EventState.Active);
-            DrawIdleEventsByState(dc, width, baselineY, EventState.Upcoming);
-            DrawIdleEventsByState(dc, width, baselineY, EventState.Past);
-        }
-        else
-        {
-            DrawIdleEventsByState(dc, width, baselineY, EventState.Past);
-            DrawIdleEventsByState(dc, width, baselineY, EventState.Upcoming);
-            DrawIdleEventsByState(dc, width, baselineY, EventState.Active);
-        }
-
-        if (_config.ShowTimeMarker)
-        {
-            double markerW = _config.TimeMarkerWidth;
-            double markerH = Math.Max(_config.IdleTrackHeight + 2.0, 6.0);
-            double markerX = Math.Clamp(_nowFraction * width - markerW / 2.0, 0.0, Math.Max(0.0, width - markerW));
-            var markerBrush = CreateFrozenBrush(_config.TimeMarkerColor, 1.0);
-
-            if (_config.EnableGlow)
-            {
-                var glowBrush = CreateFrozenBrush(_config.TimeMarkerColor, 0.25);
-                dc.DrawRoundedRectangle(glowBrush, null, new System.Windows.Rect(markerX - 2, baselineY - markerH - 1, markerW + 4, markerH + 1), 2, 2);
+                var trackBrush = CreateFrozenBrush(trackBase, effectiveTrackOpacity);
+                dc.DrawRectangle(trackBrush, null, trackRect);
             }
 
-            dc.DrawRectangle(markerBrush, null, new System.Windows.Rect(markerX, baselineY - markerH, markerW, markerH));
+            if (_config.IdleOverlapPriority == IdleOverlapPriority.PastUpcomingActive)
+            {
+                DrawIdleEventsByState(dc, width, baselineY, EventState.Active, isLightTheme);
+                DrawIdleEventsByState(dc, width, baselineY, EventState.Upcoming, isLightTheme);
+                DrawIdleEventsByState(dc, width, baselineY, EventState.Past, isLightTheme);
+            }
+            else
+            {
+                DrawIdleEventsByState(dc, width, baselineY, EventState.Past, isLightTheme);
+                DrawIdleEventsByState(dc, width, baselineY, EventState.Upcoming, isLightTheme);
+                DrawIdleEventsByState(dc, width, baselineY, EventState.Active, isLightTheme);
+            }
+
+            if (_config.ShowTimeMarker)
+            {
+                double markerW = _config.TimeMarkerWidth;
+                double markerH = trackH;
+                double markerX = Math.Clamp(_nowFraction * width - markerW / 2.0, 0.0, Math.Max(0.0, width - markerW));
+                double sampleAboveY = trackTop - 3.0;
+                bool treatTrackOpaqueForCursor = shouldDrawOpaqueTrack && effectiveTrackOpacity >= 0.35;
+                System.Windows.Media.Color markerColor = ResolveIdleMarkerColor(treatTrackOpaqueForCursor, isLightTheme, markerX + markerW / 2.0, sampleAboveY);
+                var markerBrush = CreateFrozenBrush(markerColor, 1.0);
+
+                if (_config.EnableGlow)
+                {
+                    var glowBrush = CreateFrozenBrush(markerColor, 0.25);
+                    dc.DrawRoundedRectangle(glowBrush, null, new System.Windows.Rect(markerX - 2, trackTop, markerW + 4, markerH), 2, 2);
+                }
+
+                dc.DrawRectangle(markerBrush, null, new System.Windows.Rect(markerX, trackTop, markerW, markerH));
+            }
+        }
+        finally
+        {
+            dc.Pop();
         }
     }
 
-    private void DrawIdleEventsByState(DrawingContext dc, double width, double baselineY, EventState targetState)
+    private System.Windows.Media.Color ResolveIdleMarkerColor(bool shouldDrawOpaqueTrack, bool isLightTheme, double markerCenterX, double sampleAboveY)
+    {
+        if (!_config.AdaptiveTimeMarkerColor)
+        {
+            return ParseHexColor(_config.TimeMarkerColor);
+        }
+
+        if (!shouldDrawOpaqueTrack)
+        {
+            bool isWallpaperLight = ResolveTransparentIdleBackdropIsLight(markerCenterX, sampleAboveY, fallbackIsLight: isLightTheme);
+            return ScreenBackdropSampler.ResolveMonochromeMarkerColor(isWallpaperLight);
+        }
+
+        return ScreenBackdropSampler.ResolveMonochromeMarkerColor(isLightTheme);
+    }
+
+    private bool ResolveTransparentIdleBackdropIsLight(double localCenterX, double localSampleBottomY, bool fallbackIsLight)
+    {
+        DateTime nowUtc = DateTime.UtcNow;
+        bool needsSample = !_cachedTransparentBackdropLight.HasValue
+            || double.IsNaN(_lastBackdropSampleX)
+            || Math.Abs(localCenterX - _lastBackdropSampleX) >= 2.0
+            || (nowUtc - _lastBackdropSampleUtc).TotalMilliseconds >= 1500.0;
+
+        if (needsSample && PresentationSource.FromVisual(this) is not null)
+        {
+            try
+            {
+                System.Windows.Point screenPt = PointToScreen(new System.Windows.Point(localCenterX, localSampleBottomY));
+                double? lum = ScreenBackdropSampler.SampleAverageLuminance(
+                    (int)Math.Round(screenPt.X),
+                    (int)Math.Round(screenPt.Y));
+                if (lum.HasValue)
+                {
+                    _cachedTransparentBackdropLight = ScreenBackdropSampler.ResolveIsLightBackdrop(
+                        lum.Value,
+                        _cachedTransparentBackdropLight);
+                    _lastBackdropSampleX = localCenterX;
+                    _lastBackdropSampleUtc = nowUtc;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        return _cachedTransparentBackdropLight ?? fallbackIsLight;
+    }
+
+    private void DrawIdleEventsByState(DrawingContext dc, double width, double baselineY, EventState targetState, bool isLightTheme)
     {
         (bool isVisible, string defaultHex, double opacity) = targetState switch
         {
@@ -668,42 +870,7 @@ public sealed class TimelineRenderView : FrameworkElement
             return;
         }
 
-        double trackH = _config.IdleTrackHeight;
-        double trackTop = Math.Max(0.0, baselineY - trackH);
-
-        double segY;
-        double segH;
-        double cornerRadius = 0.0;
-
-        if (trackH <= 3)
-        {
-            if (targetState == EventState.Active && _config.ActiveShapeAccent)
-            {
-                segH = trackH + 1.5;
-                segY = Math.Max(0.0, baselineY - segH);
-                cornerRadius = 1.5;
-            }
-            else
-            {
-                segH = trackH;
-                segY = trackTop;
-            }
-        }
-        else if (_config.ProportionalIdleInset)
-        {
-            double baseInset = trackH >= 9 ? 1.5 : 1.0;
-            double insetY = (targetState == EventState.Active && _config.ActiveShapeAccent)
-                ? Math.Max(0.0, baseInset - 0.5)
-                : baseInset;
-            segH = Math.Max(1.5, trackH - insetY * 2.0);
-            segY = trackTop + insetY;
-            cornerRadius = Math.Min(segH / 2.0, 2.5);
-        }
-        else
-        {
-            segH = trackH;
-            segY = trackTop;
-        }
+        (double segY, double segH, double cornerRadius) = ComputeIdleEventBand(targetState, baselineY);
 
         foreach (TimelineEvent ev in _events)
         {
@@ -727,13 +894,22 @@ public sealed class TimelineRenderView : FrameworkElement
                 ? ev.CustomUpcomingColorHex!
                 : defaultHex;
 
-            var brush = CreateFrozenBrush(colorHex, opacity);
+            System.Windows.Media.Color eventCol = ParseHexColor(colorHex);
+            if (isLightTheme)
+            {
+                eventCol = DarkenIfTooBrightForLightBackdrop(eventCol, 0.18);
+            }
+
+            var brush = CreateFrozenBrush(eventCol, opacity);
             var rect = new System.Windows.Rect(x, segY, w, segH);
 
             if (_config.EnableGlow && targetState == EventState.Active)
             {
-                var glowBrush = CreateFrozenBrush(colorHex, 0.28 * opacity);
-                dc.DrawRoundedRectangle(glowBrush, null, new System.Windows.Rect(x - 1.5, segY - 1.5, w + 3.0, segH + 3.0), 2.5, 2.5);
+                double trackTop = Math.Max(0.0, baselineY - Math.Max(1, _config.IdleTrackHeight));
+                double glowTop = Math.Max(trackTop, segY - 1.5);
+                double glowBot = Math.Min(baselineY, segY + segH + 1.5);
+                var glowBrush = CreateFrozenBrush(eventCol, 0.28 * opacity);
+                dc.DrawRoundedRectangle(glowBrush, null, new System.Windows.Rect(x - 1.5, glowTop, w + 3.0, Math.Max(0.0, glowBot - glowTop)), 2.5, 2.5);
             }
 
             if (cornerRadius > 0.0)
@@ -747,43 +923,109 @@ public sealed class TimelineRenderView : FrameworkElement
         }
     }
 
+    public static (double SegY, double SegH, double CornerRadius) ComputeIdleEventBand(
+        int idleTrackHeight,
+        bool activeShapeAccent,
+        bool proportionalIdleInset,
+        EventState targetState,
+        double baselineY)
+    {
+        double trackH = Math.Max(1, idleTrackHeight);
+        double trackTop = Math.Max(0.0, baselineY - trackH);
+
+        if (trackH <= 3)
+        {
+            return (trackTop, trackH, 0.0);
+        }
+
+        if (proportionalIdleInset)
+        {
+            double baseInset = trackH >= 9 ? 1.5 : 1.0;
+            double insetY = (targetState == EventState.Active && activeShapeAccent)
+                ? Math.Max(0.0, baseInset - 0.5)
+                : baseInset;
+            double insetH = Math.Max(1.5, trackH - insetY * 2.0);
+            return (trackTop + insetY, insetH, Math.Min(insetH / 2.0, 2.5));
+        }
+
+        return (trackTop, trackH, 0.0);
+    }
+
+    private (double SegY, double SegH, double CornerRadius) ComputeIdleEventBand(EventState targetState, double baselineY)
+    {
+        return ComputeIdleEventBand(
+            _config.IdleTrackHeight,
+            _config.ActiveShapeAccent,
+            _config.ProportionalIdleInset,
+            targetState,
+            baselineY);
+    }
+
     private void RenderExpanded(DrawingContext dc, double width, double baselineY, double progress, DpiScale dpi)
     {
         double currentHeight = _config.IdleTrackHeight + (_config.HoverHeight - _config.IdleTrackHeight) * progress;
         double barTop = Math.Floor(Math.Max(0.0, baselineY - currentHeight) * dpi.DpiScaleY) / dpi.DpiScaleY;
+        double finalBarTop = Math.Floor(Math.Max(0.0, baselineY - _config.HoverHeight) * dpi.DpiScaleY) / dpi.DpiScaleY;
         var barRect = new System.Windows.Rect(0, barTop, width, Math.Max(1.0, baselineY - barTop));
 
-        System.Windows.Media.Color baseCol = ResolveTrackColor(out bool isLightTheme);
-        byte bgAlpha = (byte)Math.Clamp(Math.Round(255.0 * _config.HoverBackgroundOpacity * progress), 1, 255);
-        var bgBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(bgAlpha, baseCol.R, baseCol.G, baseCol.B));
+        System.Windows.Media.Color idleCol = ResolveTrackColor(out bool isIdleLight);
+        System.Windows.Media.Color hoverCol = ResolveHoverBackgroundColor(out bool isHoverLight);
+        bool shouldDrawOpaqueIdle = _config.ShowTrackInIdle && (_config.AlwaysOpaqueIdleTrack || _hasMaximizedWindowOnMonitor);
+        double idleTrackOpacity = _config.MatchTaskbarColor ? 1.0 : _config.TrackOpacity;
+        double startBgOpacity = shouldDrawOpaqueIdle ? idleTrackOpacity : 0.0;
+        var idleBg = System.Windows.Media.Color.FromArgb(
+            (byte)Math.Clamp(Math.Round(255.0 * startBgOpacity), 0, 255),
+            idleCol.R,
+            idleCol.G,
+            idleCol.B);
+        var hoverBg = System.Windows.Media.Color.FromArgb(
+            (byte)Math.Clamp(Math.Round(255.0 * _config.HoverBackgroundOpacity), 0, 255),
+            hoverCol.R,
+            hoverCol.G,
+            hoverCol.B);
+        System.Windows.Media.Color blendedBg = LerpColor(idleBg, hoverBg, progress);
+        if (blendedBg.A == 0)
+        {
+            blendedBg.A = 1;
+        }
+        var bgBrush = new SolidColorBrush(blendedBg);
         bgBrush.Freeze();
         dc.DrawRectangle(bgBrush, null, barRect);
+
+        List<(HoverLayoutEngine.LayoutItem Item, System.Windows.Rect CardRect)> targetCards = ComputeHoverCardRects(width, finalBarTop, baselineY);
+        var morphedCards = new List<(HoverLayoutEngine.LayoutItem Item, System.Windows.Rect CardRect, double IdleCornerRadius)>(targetCards.Count);
+        foreach ((HoverLayoutEngine.LayoutItem item, System.Windows.Rect targetRect) in targetCards)
+        {
+            (double idleSegY, double idleSegH, double idleCornerRadius) = ComputeIdleEventBand(item.Event.State, baselineY);
+            var idleRect = new System.Windows.Rect(item.X, idleSegY, item.Width, idleSegH);
+            morphedCards.Add((item, MorphRect(idleRect, targetRect, progress), idleCornerRadius));
+        }
 
         dc.PushClip(new RectangleGeometry(barRect));
         try
         {
-            if (_config.ShowTrackInHover)
-            {
-                double trackH = Math.Min(barRect.Height, Math.Max(1.0, _config.IdleTrackHeight));
-                var trackBrush = CreateFrozenBrush(baseCol, _config.TrackOpacity * progress);
-                dc.DrawRectangle(trackBrush, null, new System.Windows.Rect(0, baselineY - trackH, width, trackH));
-            }
+            DrawHourlyTicks(dc, width, barTop, baselineY, progress, isHoverLight, dpi);
+        }
+        finally
+        {
+            dc.Pop();
+        }
 
-            DrawHourlyTicks(dc, width, barTop, baselineY, progress, isLightTheme, dpi);
+        double idleMarkerH = Math.Max(1, _config.IdleTrackHeight);
+        double clipTop = Math.Min(barTop, Math.Max(0.0, baselineY - idleMarkerH));
+        var clipRect = new System.Windows.Rect(0, clipTop, width, Math.Max(1.0, baselineY - clipTop));
 
-            List<(HoverLayoutEngine.LayoutItem Item, System.Windows.Rect CardRect)> computedCards =
-                progress > 0.35
-                    ? ComputeHoverCardRects(width, barTop, baselineY)
-                    : new List<(HoverLayoutEngine.LayoutItem, System.Windows.Rect)>();
-
+        dc.PushClip(new RectangleGeometry(clipRect));
+        try
+        {
             if (_config.ShowTimeMarker)
             {
-                DrawHoverCurrentTimeMarker(dc, width, barTop, baselineY, progress, computedCards);
+                DrawHoverCurrentTimeMarker(dc, width, barTop, baselineY, progress, shouldDrawOpaqueIdle && idleTrackOpacity >= 0.35, isIdleLight, isHoverLight, morphedCards);
             }
 
-            if (computedCards.Count > 0)
+            if (morphedCards.Count > 0)
             {
-                DrawHoverCards(dc, computedCards, barTop, progress, isLightTheme, dpi.PixelsPerDip);
+                DrawHoverCards(dc, morphedCards, barTop, progress, isHoverLight, dpi.PixelsPerDip);
             }
         }
         finally
@@ -798,44 +1040,56 @@ public sealed class TimelineRenderView : FrameworkElement
         double barTop,
         double baselineY,
         double progress,
-        List<(HoverLayoutEngine.LayoutItem Item, System.Windows.Rect CardRect)> computedCards)
+        bool shouldDrawOpaqueIdle,
+        bool isIdleLight,
+        bool isHoverLight,
+        List<(HoverLayoutEngine.LayoutItem Item, System.Windows.Rect CardRect, double IdleCornerRadius)> morphedCards)
     {
         double markerW = _config.TimeMarkerWidth;
         double markerX = Math.Clamp(_nowFraction * width - markerW / 2.0, 0.0, Math.Max(0.0, width - markerW));
         double markerRight = markerX + markerW;
-        double opacity = 0.85 * progress;
-        var lineBrush = CreateFrozenBrush(_config.TimeMarkerColor, opacity);
+        double idleMarkerH = Math.Max(1, _config.IdleTrackHeight);
+        double idleMarkerTop = Math.Max(0.0, baselineY - idleMarkerH);
+        double markerTop = idleMarkerTop + (barTop - idleMarkerTop) * progress;
+
+        System.Windows.Media.Color idleColor = ResolveIdleMarkerColor(shouldDrawOpaqueIdle, isIdleLight, markerX + markerW / 2.0, idleMarkerTop - 3.0);
+        System.Windows.Media.Color hoverColor = _config.AdaptiveTimeMarkerColor
+            ? ScreenBackdropSampler.ResolveMonochromeMarkerColor(isHoverLight)
+            : ParseHexColor(_config.TimeMarkerColor);
+        System.Windows.Media.Color markerColor = LerpColor(idleColor, hoverColor, progress);
+        double opacity = 1.0 - 0.15 * progress;
+        var lineBrush = CreateFrozenBrush(markerColor, opacity);
 
         List<(double Top, double Bottom)> segments;
-        if (_config.AvoidCuttingCardText && computedCards.Count > 0)
+        if (_config.AvoidCuttingCardText && progress > 0.35 && morphedCards.Count > 0)
         {
             var blocked = new List<(double Top, double Bottom)>();
-            foreach ((_, System.Windows.Rect rect) in computedCards)
+            foreach ((_, System.Windows.Rect rect, _) in morphedCards)
             {
                 if (rect.Right + 1.0 >= markerX && rect.Left - 1.0 <= markerRight)
                 {
                     blocked.Add((rect.Top - 1.5, rect.Bottom + 1.5));
                 }
             }
-            segments = HoverLayoutEngine.SubtractVerticalIntervals(barTop, baselineY, blocked);
+            segments = HoverLayoutEngine.SubtractVerticalIntervals(markerTop, baselineY, blocked);
         }
         else
         {
-            segments = new List<(double Top, double Bottom)> { (barTop, baselineY) };
+            segments = new List<(double Top, double Bottom)> { (markerTop, baselineY) };
         }
 
         if (_config.EnableGlow)
         {
-            var glowBrush = CreateFrozenBrush(_config.TimeMarkerColor, 0.22 * progress);
+            var glowBrush = CreateFrozenBrush(markerColor, 0.25 - 0.03 * progress);
             foreach ((double segTop, double segBot) in segments)
             {
-                dc.DrawRectangle(glowBrush, null, new System.Windows.Rect(markerX - 2, segTop, markerW + 4, segBot - segTop));
+                dc.DrawRectangle(glowBrush, null, new System.Windows.Rect(markerX - 2, segTop, markerW + 4, Math.Max(0.0, segBot - segTop)));
             }
         }
 
         foreach ((double segTop, double segBot) in segments)
         {
-            dc.DrawRectangle(lineBrush, null, new System.Windows.Rect(markerX, segTop, markerW, segBot - segTop));
+            dc.DrawRectangle(lineBrush, null, new System.Windows.Rect(markerX, segTop, markerW, Math.Max(0.0, segBot - segTop)));
         }
     }
 
@@ -850,8 +1104,13 @@ public sealed class TimelineRenderView : FrameworkElement
         double tickW = Math.Max(1.0 / dpi.DpiScaleX, 1.0);
         double baseOpacity = _config.TickOpacity * progress;
 
-        var minorBrush = CreateFrozenBrush(_config.TickColor, baseOpacity);
-        var majorBrush = CreateFrozenBrush(_config.TickColor, Math.Min(1.0, baseOpacity * 1.55));
+        System.Windows.Media.Color tickColor = AdaptColorForBackdrop(
+            ParseHexColor(_config.TickColor),
+            isLightTheme,
+            System.Windows.Media.Color.FromRgb(0x1F, 0x29, 0x37));
+
+        var minorBrush = CreateFrozenBrush(tickColor, baseOpacity);
+        var majorBrush = CreateFrozenBrush(tickColor, Math.Min(1.0, baseOpacity * 1.55));
 
         System.Windows.Media.Brush? labelBrush = null;
         if (_config.ShowHourLabels)
@@ -912,9 +1171,17 @@ public sealed class TimelineRenderView : FrameworkElement
                     ? Math.Max(barTop + 2.0, baselineY - ft.Height - 2.0)
                     : barTop + 2.0;
 
-                dc.DrawText(ft, new System.Windows.Point(x + tickW + 2.0, labelY));
+                double labelX = ComputeHourLabelX(x + tickW / 2.0, ft.Width, width);
+                dc.DrawText(ft, new System.Windows.Point(labelX, labelY));
             }
         }
+    }
+
+    public static double ComputeHourLabelX(double tickCenterX, double labelWidth, double totalWidth)
+    {
+        double centeredX = tickCenterX - labelWidth / 2.0;
+        double maxX = Math.Max(2.0, totalWidth - labelWidth - 2.0);
+        return Math.Clamp(centeredX, 2.0, maxX);
     }
 
     private List<(HoverLayoutEngine.LayoutItem Item, System.Windows.Rect CardRect)> ComputeHoverCardRects(double width, double barTop, double baselineY)
@@ -964,7 +1231,7 @@ public sealed class TimelineRenderView : FrameworkElement
 
     private void DrawHoverCards(
         DrawingContext dc,
-        List<(HoverLayoutEngine.LayoutItem Item, System.Windows.Rect CardRect)> cards,
+        List<(HoverLayoutEngine.LayoutItem Item, System.Windows.Rect CardRect, double IdleCornerRadius)> cards,
         double barTop,
         double progress,
         bool isLightTheme,
@@ -974,29 +1241,56 @@ public sealed class TimelineRenderView : FrameworkElement
         var activeTimeTypeface = new Typeface(new System.Windows.Media.FontFamily("Consolas"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         var titleTypeface = new Typeface(new System.Windows.Media.FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
-        double contentAlphaScale = Math.Clamp((progress - 0.35) / 0.65, 0.0, 1.0);
+        double contentAlphaScale = Math.Clamp((progress - 0.30) / 0.70, 0.0, 1.0);
         double dpi = pixelsPerDip;
 
-        foreach ((HoverLayoutEngine.LayoutItem item, System.Windows.Rect cardRect) in cards)
+        foreach ((HoverLayoutEngine.LayoutItem item, System.Windows.Rect cardRect, double idleCornerRadius) in cards)
         {
             double cardHeight = cardRect.Height;
             bool isHovered = ReferenceEquals(_hoveredEvent, item.Event);
 
-            (System.Windows.Media.Brush fillBrush, System.Windows.Media.Pen borderPen, System.Windows.Media.Brush textBrush, System.Windows.Media.Brush subTextBrush, string accentHex) =
+            (System.Windows.Media.Color hoverFillColor, System.Windows.Media.Pen borderPen, System.Windows.Media.Brush textBrush, System.Windows.Media.Brush subTextBrush, string accentHex) =
                 ResolveCardVisuals(item.Event, contentAlphaScale, isLightTheme, isHovered);
+
+            double idleOpacity = item.Event.State switch
+            {
+                EventState.Past => _config.PastOpacity,
+                EventState.Active => _config.ActiveOpacity,
+                _ => _config.UpcomingOpacity
+            };
+            System.Windows.Media.Color idleCol = ParseHexColor(accentHex);
+            if (isLightTheme)
+            {
+                idleCol = DarkenIfTooBrightForLightBackdrop(idleCol, 0.18);
+            }
+            var idleFillColor = System.Windows.Media.Color.FromArgb(
+                (byte)Math.Clamp(Math.Round(255.0 * idleOpacity), 0, 255),
+                idleCol.R,
+                idleCol.G,
+                idleCol.B);
+            System.Windows.Media.Color blendedFill = LerpColor(idleFillColor, hoverFillColor, progress);
+            var fillBrush = new SolidColorBrush(blendedFill);
+            fillBrush.Freeze();
+
+            double cornerRadius = idleCornerRadius + (5.0 - idleCornerRadius) * progress;
 
             if (_config.EnableGlow && item.Event.State == EventState.Active)
             {
-                var glowBrush = CreateFrozenBrush(accentHex, (isHovered ? 0.30 : 0.20) * contentAlphaScale);
+                double glowOpacity = (0.28 * idleOpacity) + ((isHovered ? 0.30 : 0.20) - 0.28 * idleOpacity) * progress;
+                var glowBrush = CreateFrozenBrush(accentHex, Math.Clamp(glowOpacity, 0.0, 1.0));
                 var glowRect = new System.Windows.Rect(cardRect.X - 1.5, cardRect.Y - 1.5, cardRect.Width + 3.0, cardRect.Height + 3.0);
-                dc.DrawRoundedRectangle(glowBrush, null, glowRect, 6.0, 6.0);
+                double glowRadius = cornerRadius + 1.0;
+                dc.DrawRoundedRectangle(glowBrush, null, glowRect, glowRadius, glowRadius);
             }
 
-            dc.DrawRoundedRectangle(fillBrush, borderPen, cardRect, 5.0, 5.0);
+            dc.DrawRoundedRectangle(fillBrush, contentAlphaScale > 0.01 ? borderPen : null, cardRect, cornerRadius, cornerRadius);
 
-            if (item.Event.State == EventState.Active && cardRect.Width >= 8.0 && cardRect.Height >= 10.0)
+            if (contentAlphaScale > 0.01 && item.Event.State == EventState.Active && cardRect.Width >= 8.0 && cardRect.Height >= 10.0)
             {
-                var stripBrush = CreateFrozenBrush(accentHex, Math.Clamp(0.95 * contentAlphaScale, 0.2, 1.0));
+                System.Windows.Media.Color stripColor = isLightTheme
+                    ? DarkenIfTooBrightForLightBackdrop(ParseHexColor(accentHex), 0.28)
+                    : ParseHexColor(accentHex);
+                var stripBrush = CreateFrozenBrush(stripColor, Math.Clamp(0.95 * contentAlphaScale, 0.0, 1.0));
                 var stripRect = new System.Windows.Rect(cardRect.X + 2.0, cardRect.Y + 3.0, 2.5, Math.Max(4.0, cardRect.Height - 6.0));
                 dc.DrawRoundedRectangle(stripBrush, null, stripRect, 1.25, 1.25);
             }
@@ -1005,7 +1299,7 @@ public sealed class TimelineRenderView : FrameworkElement
             double rightInset = 5.0;
             double usableWidth = Math.Max(0.0, cardRect.Width - leftInset - rightInset);
 
-            if (usableWidth >= 16.0)
+            if (contentAlphaScale > 0.01 && usableWidth >= 16.0 && cardHeight >= 12.0)
             {
                 string timeRange = item.Event.TimeRangeLabel(_tz);
                 string titleStr = CollapseWhitespace(item.Event.Title);
@@ -1073,7 +1367,7 @@ public sealed class TimelineRenderView : FrameworkElement
             Trimming = TextTrimming.CharacterEllipsis
         };
 
-    private (System.Windows.Media.Brush Fill, System.Windows.Media.Pen Border, System.Windows.Media.Brush Text, System.Windows.Media.Brush SubText, string AccentHex) ResolveCardVisuals(
+    private (System.Windows.Media.Color FillColor, System.Windows.Media.Pen Border, System.Windows.Media.Brush Text, System.Windows.Media.Brush SubText, string AccentHex) ResolveCardVisuals(
         TimelineEvent ev,
         double alphaScale,
         bool isLightTheme,
@@ -1091,31 +1385,39 @@ public sealed class TimelineRenderView : FrameworkElement
             : defaultHex;
 
         System.Windows.Media.Color baseColor = ParseHexColor(hex);
+        System.Windows.Media.Color cardTint = isLightTheme ? DarkenIfTooBrightForLightBackdrop(baseColor, 0.16) : baseColor;
+        System.Windows.Media.Color borderTint = isLightTheme ? DarkenIfTooBrightForLightBackdrop(baseColor, 0.30) : baseColor;
         double effectiveAlpha = alphaScale * styleOpacity;
         double hoverBoost = isHovered ? 0.14 : 0.0;
 
-        double fillOpacity = ev.State switch
-        {
-            EventState.Past => Math.Clamp(0.24 * effectiveAlpha + hoverBoost, 0.04, 0.45),
-            EventState.Active => Math.Clamp(0.24 * effectiveAlpha + hoverBoost, 0.06, 0.56),
-            _ => Math.Clamp(0.20 * effectiveAlpha + hoverBoost, 0.05, 0.48)
-        };
+        double fillOpacity = isLightTheme
+            ? ev.State switch
+            {
+                EventState.Past => Math.Clamp(0.24 * Math.Max(0.45, effectiveAlpha) + hoverBoost, 0.08, 0.45),
+                EventState.Active => Math.Clamp(0.30 * effectiveAlpha + hoverBoost, 0.12, 0.56),
+                _ => Math.Clamp(0.26 * effectiveAlpha + hoverBoost, 0.10, 0.48)
+            }
+            : ev.State switch
+            {
+                EventState.Past => Math.Clamp(0.24 * effectiveAlpha + hoverBoost, 0.04, 0.45),
+                EventState.Active => Math.Clamp(0.24 * effectiveAlpha + hoverBoost, 0.06, 0.56),
+                _ => Math.Clamp(0.20 * effectiveAlpha + hoverBoost, 0.05, 0.48)
+            };
 
-        var fillBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(
+        var fillColor = System.Windows.Media.Color.FromArgb(
             (byte)Math.Round(255 * fillOpacity),
-            baseColor.R,
-            baseColor.G,
-            baseColor.B));
-        fillBrush.Freeze();
+            cardTint.R,
+            cardTint.G,
+            cardTint.B);
 
         double borderAlpha = ev.State == EventState.Active
             ? Math.Clamp((isHovered ? 255 : 225) * effectiveAlpha, 0, 255)
-            : Math.Clamp((isHovered ? 205 : 120) * effectiveAlpha, 0, 255);
+            : Math.Clamp((isHovered ? 215 : (isLightTheme ? 155 : 120)) * (isLightTheme ? Math.Max(0.45, effectiveAlpha) : effectiveAlpha), 0, 255);
         var borderColor = System.Windows.Media.Color.FromArgb(
             (byte)Math.Round(borderAlpha),
-            baseColor.R,
-            baseColor.G,
-            baseColor.B);
+            borderTint.R,
+            borderTint.G,
+            borderTint.B);
         var borderPen = new System.Windows.Media.Pen(new SolidColorBrush(borderColor), (ev.State == EventState.Active || isHovered) ? 1.5 : 1.0);
         borderPen.Freeze();
 
@@ -1136,15 +1438,16 @@ public sealed class TimelineRenderView : FrameworkElement
         textBrush.Freeze();
         subTextBrush.Freeze();
 
-        return (fillBrush, borderPen, textBrush, subTextBrush, hex);
+        return (fillColor, borderPen, textBrush, subTextBrush, hex);
     }
 
     private System.Windows.Media.Color ResolveTrackColor(out bool isLightTheme)
     {
         if (_config.MatchTaskbarColor)
         {
-            isLightTheme = IsSystemLightTheme();
-            return GetTaskbarBaseColor(isLightTheme);
+            System.Windows.Media.Color col = GetTaskbarBaseColor(IsSystemLightTheme());
+            isLightTheme = (0.299 * col.R + 0.587 * col.G + 0.114 * col.B) > 140;
+            return col;
         }
 
         System.Windows.Media.Color custom = ParseHexColor(_config.TaskbarColor);
@@ -1204,7 +1507,7 @@ public sealed class TimelineRenderView : FrameworkElement
 
         System.Windows.Media.Color fallback = lightTaskbar
             ? System.Windows.Media.Color.FromRgb(0xF3, 0xF3, 0xF3)
-            : ParseHexColor(_config.TaskbarColor);
+            : System.Windows.Media.Color.FromRgb(0x1C, 0x1F, 0x26);
         _cachedTaskbarColor = fallback;
         return fallback;
     }

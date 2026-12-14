@@ -21,7 +21,7 @@ public sealed class ConfigService : IDisposable
         }
     };
 
-    private readonly object _syncRoot = new();
+    private readonly Lock _syncRoot = new();
     private readonly FileSystemWatcher? _watcher;
     private readonly System.Threading.Timer _debounceTimer;
     private DateTime _suppressWatcherUntilUtc = DateTime.MinValue;

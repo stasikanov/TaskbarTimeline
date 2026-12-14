@@ -16,12 +16,13 @@ public sealed class AppConfig
     public bool MatchTaskbarColor { get; set; } = true;
     public string TaskbarColor { get; set; } = "#1C1F26";
     public double TrackOpacity { get; set; } = 0.45;
+    public bool MatchHoverColorToTaskbar { get; set; } = true;
+    public string HoverBackgroundColor { get; set; } = "#1C1F26";
     public double HoverBackgroundOpacity { get; set; } = 0.88;
     public int IdleTrackHeight { get; set; } = 2;
     public int TaskbarOffsetY { get; set; }
     public bool ShowTrackInIdle { get; set; } = true;
     public bool AlwaysOpaqueIdleTrack { get; set; }
-    public bool ShowTrackInHover { get; set; }
     public bool EnableGlow { get; set; }
 
     public bool PastVisible { get; set; } = true;
@@ -52,6 +53,7 @@ public sealed class AppConfig
     public int HourLabelStep { get; set; } = 1;
 
     public bool ShowTimeMarker { get; set; } = true;
+    public bool AdaptiveTimeMarkerColor { get; set; } = true;
     public string TimeMarkerColor { get; set; } = "#FFFFFF";
     public int TimeMarkerWidth { get; set; } = 2;
     public int HoverHeight { get; set; } = 48;
@@ -83,6 +85,7 @@ public sealed class AppConfig
         }
         TaskbarColor = NormalizeHexColor(TaskbarColor, "#1C1F26");
         TrackOpacity = ClampDouble(TrackOpacity, 0.45, 0.0, 1.0);
+        HoverBackgroundColor = NormalizeHexColor(HoverBackgroundColor, "#1C1F26");
         HoverBackgroundOpacity = ClampDouble(HoverBackgroundOpacity, 0.88, 0.0, 1.0);
         IdleTrackHeight = Math.Clamp(IdleTrackHeight, 1, 12);
         TaskbarOffsetY = Math.Clamp(TaskbarOffsetY, 0, 40);
@@ -151,12 +154,13 @@ public sealed class AppConfig
         MatchTaskbarColor = MatchTaskbarColor,
         TaskbarColor = TaskbarColor,
         TrackOpacity = TrackOpacity,
+        MatchHoverColorToTaskbar = MatchHoverColorToTaskbar,
+        HoverBackgroundColor = HoverBackgroundColor,
         HoverBackgroundOpacity = HoverBackgroundOpacity,
         IdleTrackHeight = IdleTrackHeight,
         TaskbarOffsetY = TaskbarOffsetY,
         ShowTrackInIdle = ShowTrackInIdle,
         AlwaysOpaqueIdleTrack = AlwaysOpaqueIdleTrack,
-        ShowTrackInHover = ShowTrackInHover,
         EnableGlow = EnableGlow,
 
         PastVisible = PastVisible,
@@ -187,6 +191,7 @@ public sealed class AppConfig
         HourLabelStep = HourLabelStep,
 
         ShowTimeMarker = ShowTimeMarker,
+        AdaptiveTimeMarkerColor = AdaptiveTimeMarkerColor,
         TimeMarkerColor = TimeMarkerColor,
         TimeMarkerWidth = TimeMarkerWidth,
         HoverHeight = HoverHeight,

@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,8 +15,6 @@ using Microsoft.Win32;
 using TaskbarTimeline.Interop;
 using TaskbarTimeline.Models;
 using TaskbarTimeline.Services;
-using Drawing = System.Drawing;
-using Forms = System.Windows.Forms;
 
 namespace TaskbarTimeline.UI;
 
@@ -48,7 +47,7 @@ public partial class SettingsWindow : Window
 
         InitializeComponent();
         TryLoadWindowIcon();
-        SystemThemeHelper.ApplyAccentResources(Resources);
+        SystemThemeHelper.ApplyThemeResources(Resources);
 
         _saveFeedbackTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher)
         {
@@ -78,7 +77,11 @@ public partial class SettingsWindow : Window
     {
         if (e.Category is UserPreferenceCategory.Color or UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle)
         {
-            Dispatcher.BeginInvoke(() => SystemThemeHelper.ApplyAccentResources(Resources));
+            Dispatcher.BeginInvoke(() =>
+            {
+                SystemThemeHelper.ApplyThemeResources(Resources);
+                ApplyDwmWindowTheme();
+            });
         }
     }
 
@@ -98,17 +101,20 @@ public partial class SettingsWindow : Window
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
+        ApplyDwmWindowTheme();
+    }
+
+    private void ApplyDwmWindowTheme()
+    {
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero)
         {
             return;
         }
 
-        int darkMode = 1;
+        bool isLight = SystemThemeHelper.IsAppsLightTheme();
+        int darkMode = isLight ? 0 : 1;
         NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, ref darkMode, sizeof(int));
-
-        int captionBgr = 0x00202020;
-        NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_CAPTION_COLOR, ref captionBgr, sizeof(int));
 
         int backdrop = NativeMethods.DWMSBT_MAINWINDOW;
         NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_SYSTEMBACKDROP_TYPE, ref backdrop, sizeof(int));
@@ -251,12 +257,14 @@ public partial class SettingsWindow : Window
             TaskbarColorBox.Text = cfg.TaskbarColor;
             UpdateBrushPreview(TaskbarColorSwatch, cfg.TaskbarColor);
             TrackOpacitySlider.Value = Math.Round(cfg.TrackOpacity * 100.0);
+            MatchHoverColorToTaskbarCheck.IsChecked = cfg.MatchHoverColorToTaskbar;
+            HoverBgColorBox.Text = cfg.HoverBackgroundColor;
+            UpdateBrushPreview(HoverBgColorSwatch, cfg.HoverBackgroundColor);
             HoverBgOpacitySlider.Value = Math.Round(cfg.HoverBackgroundOpacity * 100.0);
             IdleTrackHeightSlider.Value = cfg.IdleTrackHeight;
             TaskbarOffsetYSlider.Value = cfg.TaskbarOffsetY;
             ShowTrackInIdleCheck.IsChecked = cfg.ShowTrackInIdle;
             AlwaysOpaqueIdleTrackCheck.IsChecked = cfg.AlwaysOpaqueIdleTrack;
-            ShowTrackInHoverCheck.IsChecked = cfg.ShowTrackInHover;
             EnableGlowCheck.IsChecked = cfg.EnableGlow;
 
             PastVisibleCheck.IsChecked = cfg.PastVisible;
@@ -291,6 +299,7 @@ public partial class SettingsWindow : Window
             HourLabelStepCombo.SelectedValue = cfg.HourLabelStep;
 
             ShowTimeMarkerCheck.IsChecked = cfg.ShowTimeMarker;
+            AdaptiveTimeMarkerColorCheck.IsChecked = cfg.AdaptiveTimeMarkerColor;
             TimeMarkerColorBox.Text = cfg.TimeMarkerColor;
             UpdateBrushPreview(TimeMarkerColorSwatch, cfg.TimeMarkerColor);
             TimeMarkerWidthSlider.Value = cfg.TimeMarkerWidth;
@@ -321,6 +330,8 @@ public partial class SettingsWindow : Window
         {
             _suppressUiEvents = false;
         }
+
+        UpdateControlDependencies();
     }
 
     private void ApplyLocalization()
@@ -345,6 +356,10 @@ public partial class SettingsWindow : Window
         DescTaskbarColor.Text = LocalizationService.Get("DescTaskbarColor");
         TitleTrackOpacity.Text = LocalizationService.Get("LabelTrackOpacity").TrimEnd(':');
         DescTrackOpacity.Text = LocalizationService.Get("DescTrackOpacity");
+        TitleMatchHoverColorToTaskbar.Text = LocalizationService.Get("CheckMatchHoverColorToTaskbar");
+        DescMatchHoverColorToTaskbar.Text = LocalizationService.Get("DescMatchHoverColorToTaskbar");
+        TitleHoverBgColor.Text = LocalizationService.Get("LabelHoverBgColor").TrimEnd(':');
+        DescHoverBgColor.Text = LocalizationService.Get("DescHoverBgColor");
         TitleHoverBgOpacity.Text = LocalizationService.Get("LabelHoverBgOpacity").TrimEnd(':');
         DescHoverBgOpacity.Text = LocalizationService.Get("DescHoverBgOpacity");
         TitleIdleTrackHeight.Text = LocalizationService.Get("LabelIdleTrackHeight").TrimEnd(':');
@@ -355,8 +370,6 @@ public partial class SettingsWindow : Window
         DescShowTrackInIdle.Text = LocalizationService.Get("DescShowTrackInIdle");
         TitleAlwaysOpaqueIdleTrack.Text = LocalizationService.Get("CheckAlwaysOpaqueIdleTrack");
         DescAlwaysOpaqueIdleTrack.Text = LocalizationService.Get("DescAlwaysOpaqueIdleTrack");
-        TitleShowTrackInHover.Text = LocalizationService.Get("CheckShowTrackInHover");
-        DescShowTrackInHover.Text = LocalizationService.Get("DescShowTrackInHover");
         TitleEnableGlow.Text = LocalizationService.Get("CheckEnableGlow");
         DescEnableGlow.Text = LocalizationService.Get("DescEnableGlow");
 
@@ -404,6 +417,8 @@ public partial class SettingsWindow : Window
 
         CardTimeMarkerTitleText.Text = LocalizationService.Get("CardTimeMarkerTitle");
         DescShowTimeMarker.Text = LocalizationService.Get("DescShowTimeMarker");
+        TitleAdaptiveTimeMarkerColor.Text = LocalizationService.Get("CheckAdaptiveTimeMarkerColor");
+        DescAdaptiveTimeMarkerColor.Text = LocalizationService.Get("DescAdaptiveTimeMarkerColor");
         TitleTimeMarkerColor.Text = LocalizationService.Get("LabelTimeMarkerColor").TrimEnd(':');
         DescTimeMarkerColor.Text = LocalizationService.Get("DescTimeMarkerColor");
         TitleTimeMarkerWidth.Text = LocalizationService.Get("LabelTimeMarkerWidth").TrimEnd(':');
@@ -479,6 +494,7 @@ public partial class SettingsWindow : Window
     private void OnControlChanged(object sender, RoutedEventArgs e)
     {
         if (_suppressUiEvents) return;
+        UpdateControlDependencies();
         SyncWorkingConfigFromUi();
         EmitPreview();
     }
@@ -486,6 +502,7 @@ public partial class SettingsWindow : Window
     private void OnSliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_suppressUiEvents) return;
+        UpdateControlDependencies();
         SyncWorkingConfigFromUi();
         EmitPreview();
     }
@@ -523,9 +540,73 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private static void SetDependencyState(UIElement? element, bool enabled)
+    {
+        if (element is null)
+        {
+            return;
+        }
+
+        element.IsEnabled = enabled;
+        element.Opacity = enabled ? 1.0 : 0.45;
+    }
+
+    private void UpdateControlDependencies()
+    {
+        if (MatchTaskbarColorCheck is null || ShowTrackInIdleCheck is null || IdleTrackHeightSlider is null)
+        {
+            return;
+        }
+
+        bool showTrackInIdle = ShowTrackInIdleCheck.IsChecked == true;
+        bool matchTaskbar = MatchTaskbarColorCheck.IsChecked == true;
+        bool matchHoverColor = MatchHoverColorToTaskbarCheck.IsChecked == true;
+        int idleHeight = (int)Math.Round(IdleTrackHeightSlider.Value);
+        bool proportionalInset = ProportionalIdleInsetCheck.IsChecked == true;
+
+        bool pastVisible = PastVisibleCheck.IsChecked == true;
+        bool upcomingVisible = UpcomingVisibleCheck.IsChecked == true;
+        bool activeVisible = ActiveVisibleCheck.IsChecked == true;
+        int visibleStateCount = (pastVisible ? 1 : 0) + (upcomingVisible ? 1 : 0) + (activeVisible ? 1 : 0);
+        bool anyEventVisible = visibleStateCount > 0;
+
+        bool showTicks = ShowHourlyTicksCheck.IsChecked == true;
+        bool showHourLabels = ShowHourLabelsCheck.IsChecked == true;
+        bool showTimeMarker = ShowTimeMarkerCheck.IsChecked == true;
+        bool adaptiveCursor = AdaptiveTimeMarkerColorCheck.IsChecked == true;
+
+        SetDependencyState(CardAlwaysOpaqueIdleTrack, showTrackInIdle);
+        SetDependencyState(CardTaskbarColor, !matchTaskbar);
+        SetDependencyState(CardTrackOpacity, !matchTaskbar && showTrackInIdle);
+        SetDependencyState(CardProportionalIdleInset, idleHeight >= 4);
+        SetDependencyState(CardActiveShapeAccent, idleHeight >= 4 && proportionalInset && activeVisible);
+        SetDependencyState(CardIdleOverlapPriority, visibleStateCount >= 2);
+
+        SetDependencyState(CardHoverBgColor, !matchHoverColor);
+        SetDependencyState(CardHierarchical6hTicks, showTicks);
+        SetDependencyState(CardTickAlignment, showTicks);
+        SetDependencyState(CardTickColor, showTicks);
+        SetDependencyState(CardTickOpacity, showTicks);
+        SetDependencyState(CardTickBaseHeight, showTicks);
+        SetDependencyState(CardShowHourLabels, showTicks);
+        SetDependencyState(CardHourLabelStep, showTicks && showHourLabels);
+        SetDependencyState(CardStackOverlapsInHover, anyEventVisible);
+        SetDependencyState(CardAvoidCuttingCardText, showTimeMarker && anyEventVisible);
+        SetDependencyState(CardEnableInspectorTooltip, anyEventVisible);
+
+        SetDependencyState(PastInnerPanel, pastVisible);
+        SetDependencyState(UpcomingInnerPanel, upcomingVisible);
+        SetDependencyState(ActiveInnerPanel, activeVisible);
+        SetDependencyState(CardMinEventWidth, anyEventVisible);
+        SetDependencyState(TimeMarkerInnerPanel, showTimeMarker);
+        SetDependencyState(RowTimeMarkerColor, showTimeMarker && !adaptiveCursor);
+        SetDependencyState(CardEnableGlow, activeVisible || showTimeMarker);
+    }
+
     private Border? ResolveSwatchForColorBox(System.Windows.Controls.TextBox box)
     {
         if (ReferenceEquals(box, TaskbarColorBox)) return TaskbarColorSwatch;
+        if (ReferenceEquals(box, HoverBgColorBox)) return HoverBgColorSwatch;
         if (ReferenceEquals(box, PastColorBox)) return PastColorSwatch;
         if (ReferenceEquals(box, UpcomingColorBox)) return UpcomingColorSwatch;
         if (ReferenceEquals(box, ActiveColorBox)) return ActiveColorSwatch;
@@ -537,6 +618,7 @@ public partial class SettingsWindow : Window
     private System.Windows.Controls.TextBox? ResolveColorBoxByName(string? name) => name switch
     {
         nameof(TaskbarColorBox) => TaskbarColorBox,
+        nameof(HoverBgColorBox) => HoverBgColorBox,
         nameof(PastColorBox) => PastColorBox,
         nameof(UpcomingColorBox) => UpcomingColorBox,
         nameof(ActiveColorBox) => ActiveColorBox,
@@ -584,12 +666,16 @@ public partial class SettingsWindow : Window
             _workingConfig.TaskbarColor = TaskbarColorBox.Text.Trim().ToUpperInvariant();
         }
         _workingConfig.TrackOpacity = TrackOpacitySlider.Value / 100.0;
+        _workingConfig.MatchHoverColorToTaskbar = MatchHoverColorToTaskbarCheck.IsChecked == true;
+        if (AppConfig.IsValidHexColor(HoverBgColorBox.Text))
+        {
+            _workingConfig.HoverBackgroundColor = HoverBgColorBox.Text.Trim().ToUpperInvariant();
+        }
         _workingConfig.HoverBackgroundOpacity = HoverBgOpacitySlider.Value / 100.0;
         _workingConfig.IdleTrackHeight = (int)Math.Round(IdleTrackHeightSlider.Value);
         _workingConfig.TaskbarOffsetY = (int)Math.Round(TaskbarOffsetYSlider.Value);
         _workingConfig.ShowTrackInIdle = ShowTrackInIdleCheck.IsChecked == true;
         _workingConfig.AlwaysOpaqueIdleTrack = AlwaysOpaqueIdleTrackCheck.IsChecked == true;
-        _workingConfig.ShowTrackInHover = ShowTrackInHoverCheck.IsChecked == true;
         _workingConfig.EnableGlow = EnableGlowCheck.IsChecked == true;
 
         _workingConfig.PastVisible = PastVisibleCheck.IsChecked == true;
@@ -641,6 +727,7 @@ public partial class SettingsWindow : Window
         }
 
         _workingConfig.ShowTimeMarker = ShowTimeMarkerCheck.IsChecked == true;
+        _workingConfig.AdaptiveTimeMarkerColor = AdaptiveTimeMarkerColorCheck.IsChecked == true;
         if (AppConfig.IsValidHexColor(TimeMarkerColorBox.Text))
         {
             _workingConfig.TimeMarkerColor = TimeMarkerColorBox.Text.Trim().ToUpperInvariant();
@@ -822,30 +909,49 @@ public partial class SettingsWindow : Window
         SyncNowButton.ToolTip = statusText;
     }
 
-    private static string? PickColorHex(string initialHex)
+    private string? PickColorHex(string initialHex)
     {
-        using var dlg = new Forms.ColorDialog
+        int rgbInit = 0xFFFFFF;
+        if (TryParseRgb(initialHex, out byte ir, out byte ig, out byte ib))
         {
-            FullOpen = true,
-            AnyColor = true
-        };
-
-        if (TryParseDrawingColor(initialHex, out Drawing.Color initial))
-        {
-            dlg.Color = initial;
+            rgbInit = ir | (ig << 8) | (ib << 16);
         }
 
-        if (dlg.ShowDialog() == Forms.DialogResult.OK)
+        GCHandle customColorsHandle = GCHandle.Alloc(CustomDialogColors, GCHandleType.Pinned);
+        try
         {
-            return $"#{dlg.Color.R:X2}{dlg.Color.G:X2}{dlg.Color.B:X2}";
+            var cc = new NativeMethods.CHOOSECOLOR
+            {
+                lStructSize = Marshal.SizeOf<NativeMethods.CHOOSECOLOR>(),
+                hwndOwner = new WindowInteropHelper(this).Handle,
+                rgbResult = rgbInit,
+                lpCustColors = customColorsHandle.AddrOfPinnedObject(),
+                Flags = NativeMethods.CC_RGBINIT | NativeMethods.CC_FULLOPEN | NativeMethods.CC_ANYCOLOR
+            };
+
+            if (NativeMethods.ChooseColorW(ref cc))
+            {
+                byte r = (byte)(cc.rgbResult & 0xFF);
+                byte g = (byte)((cc.rgbResult >> 8) & 0xFF);
+                byte b = (byte)((cc.rgbResult >> 16) & 0xFF);
+                return $"#{r:X2}{g:X2}{b:X2}";
+            }
+        }
+        finally
+        {
+            customColorsHandle.Free();
         }
 
         return null;
     }
 
-    private static bool TryParseDrawingColor(string? hex, out Drawing.Color color)
+    private static readonly int[] CustomDialogColors = new int[16];
+
+    private static bool TryParseRgb(string? hex, out byte r, out byte g, out byte b)
     {
-        color = Drawing.Color.White;
+        r = 255;
+        g = 255;
+        b = 255;
         if (!AppConfig.IsValidHexColor(hex))
         {
             return false;
@@ -857,18 +963,17 @@ public partial class SettingsWindow : Window
             digits = digits[2..];
         }
 
-        byte r = byte.Parse(digits[0..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        byte g = byte.Parse(digits[2..4], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        byte b = byte.Parse(digits[4..6], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-        color = Drawing.Color.FromArgb(r, g, b);
+        r = byte.Parse(digits[0..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        g = byte.Parse(digits[2..4], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        b = byte.Parse(digits[4..6], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
         return true;
     }
 
     private static void UpdateBrushPreview(Border border, string hex)
     {
-        if (TryParseDrawingColor(hex, out Drawing.Color col))
+        if (TryParseRgb(hex, out byte r, out byte g, out byte b))
         {
-            border.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(col.R, col.G, col.B));
+            border.Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(r, g, b));
         }
     }
 

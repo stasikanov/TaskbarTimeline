@@ -7,10 +7,10 @@
         MinWidth="840"
         MinHeight="580"
         WindowStyle="SingleBorderWindow"
+        ThemeMode="System"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
-        Background="#202020"
-        Foreground="#FFFFFF"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         FontFamily="{x:Static SystemFonts.MessageFontFamily}"
         FontSize="{x:Static SystemFonts.MessageFontSize}"
         TextOptions.TextFormattingMode="Ideal"
@@ -27,100 +27,61 @@
         <SolidColorBrush x:Key="AccentPressedBrush" Color="#42B8EE" />
         <SolidColorBrush x:Key="AccentForegroundBrush" Color="#000000" />
 
+        <SolidColorBrush x:Key="WindowBgBrush" Color="#202020" />
+        <SolidColorBrush x:Key="SidebarBgBrush" Color="#202020" />
+        <SolidColorBrush x:Key="DividerBrush" Color="#2D2D2D" />
+        <SolidColorBrush x:Key="CardBgBrush" Color="#2B2B2B" />
+        <SolidColorBrush x:Key="CardHoverBgBrush" Color="#323232" />
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#373737" />
+        <SolidColorBrush x:Key="CardInnerBgBrush" Color="#252525" />
+        <SolidColorBrush x:Key="SubCardBgBrush" Color="#2E2E2E" />
+        <SolidColorBrush x:Key="SubCardBorderBrush" Color="#3E3E3E" />
+        <SolidColorBrush x:Key="AddCardBgBrush" Color="#2A2A2A" />
+        <SolidColorBrush x:Key="PreviewBoxBgBrush" Color="#262626" />
+        <SolidColorBrush x:Key="PreviewBoxBorderBrush" Color="#353535" />
+        <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="TextSecondaryBrush" Color="#D4D4D4" />
+        <SolidColorBrush x:Key="TextMutedBrush" Color="#A3A3A3" />
+        <SolidColorBrush x:Key="IconMutedBrush" Color="#A3A3A3" />
+        <SolidColorBrush x:Key="ControlBgBrush" Color="#2D2D2D" />
+        <SolidColorBrush x:Key="ControlHoverBgBrush" Color="#353535" />
+        <SolidColorBrush x:Key="ControlPressedBgBrush" Color="#272727" />
+        <SolidColorBrush x:Key="ControlFocusBgBrush" Color="#242424" />
+        <SolidColorBrush x:Key="ControlBorderBrush" Color="#454545" />
+        <SolidColorBrush x:Key="ControlHoverBorderBrush" Color="#585858" />
+        <SolidColorBrush x:Key="ControlFocusBorderBrush" Color="#3D3D3D" />
+        <SolidColorBrush x:Key="NavHoverBgBrush" Color="#2A2A2A" />
+        <SolidColorBrush x:Key="NavSelectedBgBrush" Color="#2D2D2D" />
+        <SolidColorBrush x:Key="PopupBgBrush" Color="#2C2C2C" />
+        <SolidColorBrush x:Key="PopupBorderBrush" Color="#454545" />
+        <SolidColorBrush x:Key="PopupItemHoverBrush" Color="#3A3A3A" />
+        <SolidColorBrush x:Key="PopupItemSelectedBrush" Color="#333333" />
+        <SolidColorBrush x:Key="ToggleOffBgBrush" Color="#2A2A2A" />
+        <SolidColorBrush x:Key="ToggleOffHoverBgBrush" Color="#363636" />
+        <SolidColorBrush x:Key="ToggleOffBorderBrush" Color="#8A8A8A" />
+        <SolidColorBrush x:Key="ToggleOffHoverBorderBrush" Color="#B0B0B0" />
+        <SolidColorBrush x:Key="ToggleOffThumbBrush" Color="#D4D4D4" />
+        <SolidColorBrush x:Key="SliderTrackBgBrush" Color="#484848" />
+        <SolidColorBrush x:Key="SliderThumbOuterBgBrush" Color="#3A3A3A" />
+        <SolidColorBrush x:Key="SliderThumbOuterBorderBrush" Color="#585858" />
+        <SolidColorBrush x:Key="ScrollThumbBrush" Color="#4A4F5E" />
+        <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#6B7280" />
+        <SolidColorBrush x:Key="SwatchBorderBrush" Color="#88FFFFFF" />
+        <SolidColorBrush x:Key="SuccessTextBrush" Color="#6CCB5F" />
+
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#FFFFFF" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <Style TargetType="TextBox">
-            <Setter Property="Background" Value="#2D2D2D" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#454545" />
-            <Setter Property="BorderThickness" Value="1,1,1,1.5" />
-            <Setter Property="Padding" Value="8,4" />
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <Grid>
-                            <Border x:Name="Bd"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    Padding="{TemplateBinding Padding}"
-                                    CornerRadius="4">
-                                <ScrollViewer x:Name="PART_ContentHost"
-                                              Margin="0"
-                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                              Focusable="False" />
-                            </Border>
-                            <Border x:Name="FocusIndicator"
-                                    Height="2"
-                                    VerticalAlignment="Bottom"
-                                    CornerRadius="0,0,4,4"
-                                    Background="{DynamicResource AccentBrush}"
-                                    Visibility="Collapsed" />
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#323232" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#555555" />
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#242424" />
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="#3D3D3D" />
-                                <Setter TargetName="FocusIndicator" Property="Visibility" Value="Visible" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="Button">
-            <Setter Property="Background" Value="#2D2D2D" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="BorderBrush" Value="#404040" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="14,6" />
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#373737" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#272727" />
-                                <Setter Property="Foreground" Value="#D4D4D4" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="AccentButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Style x:Key="AccentButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -151,7 +112,7 @@
         </Style>
 
         <Style x:Key="Win11ToggleSwitchStyle" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Template">
@@ -162,14 +123,14 @@
                                     Width="40"
                                     Height="20"
                                     CornerRadius="10"
-                                    Background="#2A2A2A"
-                                    BorderBrush="#8A8A8A"
+                                    Background="{DynamicResource ToggleOffBgBrush}"
+                                    BorderBrush="{DynamicResource ToggleOffBorderBrush}"
                                     BorderThickness="1">
                                 <Grid Margin="3,0">
                                     <Ellipse x:Name="Thumb"
                                              Width="12"
                                              Height="12"
-                                             Fill="#D4D4D4"
+                                             Fill="{DynamicResource ToggleOffThumbBrush}"
                                              HorizontalAlignment="Left"
                                              VerticalAlignment="Center" />
                                 </Grid>
@@ -194,8 +155,8 @@
                                     <Condition Property="IsMouseOver" Value="True" />
                                     <Condition Property="IsChecked" Value="False" />
                                 </MultiTrigger.Conditions>
-                                <Setter TargetName="Track" Property="Background" Value="#363636" />
-                                <Setter TargetName="Track" Property="BorderBrush" Value="#B0B0B0" />
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource ToggleOffHoverBgBrush}" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource ToggleOffHoverBorderBrush}" />
                             </MultiTrigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
@@ -211,217 +172,10 @@
             </Setter>
         </Style>
 
-        <Style TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="10,7" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="ItemBd" Background="{TemplateBinding Background}" CornerRadius="4" Margin="4,1" Padding="{TemplateBinding Padding}">
-                            <Grid>
-                                <Border x:Name="SelPill"
-                                        Width="3"
-                                        Height="14"
-                                        CornerRadius="1.5"
-                                        Background="{DynamicResource AccentBrush}"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Center"
-                                        Margin="-6,0,0,0"
-                                        Visibility="Collapsed" />
-                                <ContentPresenter VerticalAlignment="Center" Margin="2,0,0,0" />
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="ItemBd" Property="Background" Value="#3A3A3A" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="ItemBd" Property="Background" Value="#333333" />
-                                <Setter TargetName="SelPill" Property="Visibility" Value="Visible" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="ComboBox">
-            <Setter Property="Foreground" Value="#FFFFFF" />
-            <Setter Property="Background" Value="#2D2D2D" />
-            <Setter Property="BorderBrush" Value="#454545" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="10,4" />
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid>
-                            <ToggleButton x:Name="ToggleButton"
-                                          Focusable="False"
-                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                          ClickMode="Press">
-                                <ToggleButton.Template>
-                                    <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="Bd"
-                                                Background="#2D2D2D"
-                                                BorderBrush="#454545"
-                                                BorderThickness="1"
-                                                CornerRadius="4">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="28" />
-                                                </Grid.ColumnDefinitions>
-                                                <Path Grid.Column="1"
-                                                      Data="M 0 0 L 4 4 L 8 0"
-                                                      Stroke="#D4D4D4"
-                                                      StrokeThickness="1.35"
-                                                      HorizontalAlignment="Center"
-                                                      VerticalAlignment="Center" />
-                                            </Grid>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bd" Property="Background" Value="#353535" />
-                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#585858" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </ToggleButton.Template>
-                            </ToggleButton>
-                            <ContentPresenter x:Name="ContentSite"
-                                              IsHitTestVisible="False"
-                                              Content="{TemplateBinding SelectionBoxItem}"
-                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
-                                              ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
-                                              Margin="11,0,30,0"
-                                              VerticalAlignment="Center"
-                                              HorizontalAlignment="Left" />
-                            <Popup x:Name="Popup"
-                                   Placement="Bottom"
-                                   IsOpen="{TemplateBinding IsDropDownOpen}"
-                                   AllowsTransparency="True"
-                                   Focusable="False"
-                                   PopupAnimation="Slide">
-                                <Grid x:Name="DropDown"
-                                      SnapsToDevicePixels="True"
-                                      MinWidth="{TemplateBinding ActualWidth}"
-                                      MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                    <Border x:Name="DropDownBorder"
-                                            Background="#2C2C2C"
-                                            BorderBrush="#454545"
-                                            BorderThickness="1"
-                                            CornerRadius="6"
-                                            Margin="0,3,0,0"
-                                            Padding="0,3">
-                                        <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
-                                        </ScrollViewer>
-                                    </Border>
-                                </Grid>
-                            </Popup>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="Slider">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="IsMoveToPointEnabled" Value="True" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Slider">
-                        <Grid Height="22" Background="Transparent">
-                            <Border Height="4" CornerRadius="2" Background="#484848" VerticalAlignment="Center" />
-                            <Track x:Name="PART_Track">
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton Command="{x:Static Slider.DecreaseLarge}">
-                                        <RepeatButton.Template>
-                                            <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="4" CornerRadius="2,0,0,2" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
-                                            </ControlTemplate>
-                                        </RepeatButton.Template>
-                                    </RepeatButton>
-                                </Track.DecreaseRepeatButton>
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton Command="{x:Static Slider.IncreaseLarge}">
-                                        <RepeatButton.Template>
-                                            <ControlTemplate TargetType="RepeatButton">
-                                                <Border Height="4" Background="Transparent" VerticalAlignment="Center" />
-                                            </ControlTemplate>
-                                        </RepeatButton.Template>
-                                    </RepeatButton>
-                                </Track.IncreaseRepeatButton>
-                                <Track.Thumb>
-                                    <Thumb>
-                                        <Thumb.Template>
-                                            <ControlTemplate TargetType="Thumb">
-                                                <Grid Width="18" Height="18" Cursor="Hand">
-                                                    <Ellipse Fill="#3A3A3A" Stroke="#585858" StrokeThickness="1" />
-                                                    <Ellipse x:Name="InnerDot" Width="10" Height="10" Fill="{DynamicResource AccentBrush}" />
-                                                </Grid>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="InnerDot" Property="Width" Value="12" />
-                                                        <Setter TargetName="InnerDot" Property="Height" Value="12" />
-                                                        <Setter TargetName="InnerDot" Property="Fill" Value="{DynamicResource AccentHoverBrush}" />
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Thumb.Template>
-                                    </Thumb>
-                                </Track.Thumb>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="ScrollBar">
-            <Setter Property="Width" Value="8" />
-            <Setter Property="MinWidth" Value="8" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ScrollBar">
-                        <Grid Background="Transparent">
-                            <Track x:Name="PART_Track" IsDirectionReversed="True">
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" IsHitTestVisible="False" />
-                                </Track.DecreaseRepeatButton>
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" IsHitTestVisible="False" />
-                                </Track.IncreaseRepeatButton>
-                                <Track.Thumb>
-                                    <Thumb>
-                                        <Thumb.Template>
-                                            <ControlTemplate TargetType="Thumb">
-                                                <Border x:Name="ThumbBd" Width="5" CornerRadius="2.5" Background="#4A4F5E" Margin="1,2" />
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="ThumbBd" Property="Background" Value="#6B7280" />
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Thumb.Template>
-                                    </Thumb>
-                                </Track.Thumb>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <Style x:Key="NavButtonStyle" TargetType="RadioButton">
             <Setter Property="Height" Value="36" />
             <Setter Property="Margin" Value="8,2" />
-            <Setter Property="Foreground" Value="#D4D4D4" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="13.5" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="GroupName" Value="SidebarNav" />
@@ -445,7 +199,7 @@
                                           Width="15"
                                           Height="15"
                                           Stretch="Uniform"
-                                          Fill="#A3A3A3"
+                                          Fill="{DynamicResource IconMutedBrush}"
                                           Margin="0,0,11,0"
                                           VerticalAlignment="Center" />
                                     <ContentPresenter VerticalAlignment="Center" />
@@ -454,13 +208,13 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2A2A2A" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBgBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2D2D2D" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelectedBgBrush}" />
                                 <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
                                 <Setter TargetName="IconPath" Property="Fill" Value="{DynamicResource AccentBrush}" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -472,7 +226,7 @@
         <Style x:Key="SidebarActionButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="34" />
             <Setter Property="Margin" Value="8,2" />
-            <Setter Property="Foreground" Value="#D4D4D4" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
             <Setter Property="FontSize" Value="13" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
@@ -484,11 +238,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#2A2A2A" />
-                                <Setter Property="Foreground" Value="#FFFFFF" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBgBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#323232" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavSelectedBgBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
@@ -500,15 +254,15 @@
         </Style>
 
         <Style x:Key="SettingsCardStyle" TargetType="Border">
-            <Setter Property="Background" Value="#2B2B2B" />
-            <Setter Property="BorderBrush" Value="#373737" />
+            <Setter Property="Background" Value="{DynamicResource CardBgBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="6" />
             <Setter Property="Padding" Value="18,13" />
             <Setter Property="Margin" Value="0,0,0,6" />
             <Style.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="#323232" />
+                    <Setter Property="Background" Value="{DynamicResource CardHoverBgBrush}" />
                 </Trigger>
             </Style.Triggers>
         </Style>
@@ -516,13 +270,13 @@
         <Style x:Key="CardTitleStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="Normal" />
-            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
         <Style x:Key="CardDescStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#A3A3A3" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,2,0,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -539,7 +293,7 @@
                         <Border x:Name="Bd" Background="Transparent" CornerRadius="4">
                             <Path x:Name="Chevron"
                                   Data="M 0 0 L 5 5 L 10 0"
-                                  Stroke="#94A3B8"
+                                  Stroke="{DynamicResource IconMutedBrush}"
                                   StrokeThickness="1.5"
                                   HorizontalAlignment="Center"
                                   VerticalAlignment="Center"
@@ -551,8 +305,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#343844" />
-                                <Setter TargetName="Chevron" Property="Stroke" Value="#F1F5F9" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavHoverBgBrush}" />
+                                <Setter TargetName="Chevron" Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Chevron" Property="RenderTransform">
@@ -568,41 +322,41 @@
         </Style>
     </Window.Resources>
 
-    <Grid x:Name="WindowRootGrid" Background="#202020">
+    <Grid x:Name="WindowRootGrid" Background="Transparent">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="252" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Background="#202020" BorderBrush="#2D2D2D" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="Transparent" BorderBrush="{DynamicResource DividerBrush}" BorderThickness="0,0,1,0">
             <DockPanel LastChildFill="True">
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,12">
-                    <Separator Background="#2D2D2D" Margin="12,4,12,8" />
+                    <Separator Background="{DynamicResource DividerBrush}" Margin="12,4,12,8" />
 
-                    <Border Margin="8,0,8,6" Padding="12,8" Background="#262626" BorderBrush="#353535" BorderThickness="1" CornerRadius="6">
+                    <Border Margin="8,0,8,6" Padding="12,8" Background="{DynamicResource PreviewBoxBgBrush}" BorderBrush="{DynamicResource PreviewBoxBorderBrush}" BorderThickness="1" CornerRadius="6">
                         <DockPanel>
                             <CheckBox x:Name="PreviewHoverCheck"
                                       DockPanel.Dock="Right"
                                       Style="{StaticResource Win11ToggleSwitchStyle}"
                                       Checked="OnPreviewHoverCheckChanged"
                                       Unchecked="OnPreviewHoverCheckChanged" />
-                            <TextBlock x:Name="PreviewHoverLabelText" Text="Pin Hover preview" FontSize="12.5" Foreground="#FFFFFF" />
+                            <TextBlock x:Name="PreviewHoverLabelText" Text="Pin Hover preview" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" />
                         </DockPanel>
                     </Border>
 
                     <Button x:Name="SyncNowButton" Style="{StaticResource SidebarActionButtonStyle}" Click="OnSyncNowClick">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M12,4V1L8,5L12,9V6A6,6 0 0,1 18,12C18,13.01 17.75,13.97 17.3,14.8L18.76,16.26C19.54,15.03 20,13.57 20,12A8,8 0 0,0 12,4M12,18A6,6 0 0,1 6,12C6,10.99 6.25,10.03 6.7,9.2L5.24,7.74C4.46,8.97 4,10.43 4,12A8,8 0 0,0 12,20V23L16,19L12,15V18Z"
-                                  Width="14" Height="14" Stretch="Uniform" Fill="#94A3B8" Margin="0,0,10,0" />
+                                  Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource IconMutedBrush}" Margin="0,0,10,0" />
                             <TextBlock x:Name="SyncNowBtnText" Text="Sync now" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </StackPanel>
                     </Button>
-                    <TextBlock x:Name="SyncStatusLabel" Text="Last sync: —" FontSize="11" Foreground="#64748B" Margin="36,0,12,6" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="SyncStatusLabel" Text="Last sync: —" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="36,0,12,6" TextTrimming="CharacterEllipsis" />
 
                     <Button x:Name="OpenConfigFolderBtn" Style="{StaticResource SidebarActionButtonStyle}" Click="OnOpenConfigFolderClick">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z"
-                                  Width="14" Height="14" Stretch="Uniform" Fill="#94A3B8" Margin="0,0,10,0" />
+                                  Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource IconMutedBrush}" Margin="0,0,10,0" />
                             <TextBlock x:Name="OpenConfigBtnText" Text="Open config.json folder" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </StackPanel>
                     </Button>
@@ -610,7 +364,7 @@
                     <Button x:Name="ResetDefaultsBtn" Style="{StaticResource SidebarActionButtonStyle}" Click="OnResetDefaultsClick">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="M12.5,8C9.85,8 7.45,9 5.6,10.6L2,7V16H11L7.38,12.38C8.77,11.22 10.54,10.5 12.5,10.5C16.04,10.5 19.05,12.81 20.1,16L22.47,15.22C21.08,11.03 17.15,8 12.5,8Z"
-                                  Width="14" Height="14" Stretch="Uniform" Fill="#94A3B8" Margin="0,0,10,0" />
+                                  Width="14" Height="14" Stretch="Uniform" Fill="{DynamicResource IconMutedBrush}" Margin="0,0,10,0" />
                             <TextBlock x:Name="ResetDefaultsBtnText" Text="Reset to defaults" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                         </StackPanel>
                     </Button>
@@ -651,7 +405,7 @@
             </DockPanel>
         </Border>
 
-        <Grid Grid.Column="1" Background="#202020">
+        <Grid Grid.Column="1" Background="Transparent">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -659,17 +413,17 @@
 
             <DockPanel Grid.Row="0" Margin="28,18,28,16">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="SaveFeedbackText" Foreground="#6CCB5F" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="SaveFeedbackText" Foreground="{DynamicResource SuccessTextBrush}" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center" />
                     <Button x:Name="CancelBtn" Content="Cancel" Click="OnCancelClick" Margin="0,0,8,0" MinWidth="84" Visibility="Collapsed" />
                     <Button x:Name="SaveBtn" Content="Save" Click="OnSaveClick" Style="{StaticResource AccentButtonStyle}" MinWidth="104" Visibility="Collapsed" />
                 </StackPanel>
-                <TextBlock x:Name="ActivePageTitleText" Text="Calendars" FontSize="24" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                <TextBlock x:Name="ActivePageTitleText" Text="Calendars" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
             </DockPanel>
 
             <ScrollViewer x:Name="ContentScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="28,0,28,24">
                 <Grid>
                     <StackPanel x:Name="PageCalendars" Visibility="Visible">
-                        <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
+                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,14">
                                     <StackPanel>
@@ -678,12 +432,12 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Background="#252525" Padding="16,12">
+                                <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource CardInnerBgBrush}" Padding="16,12">
                                     <StackPanel>
                                         <ItemsControl x:Name="CalendarsItemsControl">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
-                                                    <Border Background="#2E2E2E" BorderBrush="#3E3E3E" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
+                                                    <Border Background="{DynamicResource SubCardBgBrush}" BorderBrush="{DynamicResource SubCardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,8">
                                                         <Grid>
                                                             <Grid.RowDefinitions>
                                                                 <RowDefinition Height="Auto" />
@@ -698,9 +452,9 @@
                                                                 <ColumnDefinition Width="Auto" />
                                                             </Grid.ColumnDefinitions>
 
-                                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding ShowColLabel}" FontSize="11" Foreground="#A3A3A3" Margin="0,0,10,4" />
-                                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding NameColLabel}" FontSize="11" Foreground="#A3A3A3" Margin="0,0,8,4" />
-                                                            <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding UrlColLabel}" FontSize="11" Foreground="#A3A3A3" Margin="0,0,8,4" />
+                                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding ShowColLabel}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,10,4" />
+                                                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding NameColLabel}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,4" />
+                                                            <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding UrlColLabel}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,4" />
 
                                                             <CheckBox Grid.Row="1" Grid.Column="0" Style="{StaticResource Win11ToggleSwitchStyle}" IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,12,0" ToolTip="{Binding ToggleTip}" />
                                                             <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0" ToolTip="{Binding NameTip}" />
@@ -709,14 +463,14 @@
                                                             <Button Grid.Row="1" Grid.Column="3" Content="{Binding TestButtonText}" Click="OnTestCalendarClick" Tag="{Binding}" Margin="0,0,6,0" Padding="12,5" />
                                                             <Button Grid.Row="1" Grid.Column="4" Content="{Binding DeleteButtonText}" Click="OnDeleteCalendarClick" Tag="{Binding}" Padding="12,5" />
 
-                                                            <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding StatusText}" FontSize="11.5" Foreground="#A3A3A3" Margin="0,6,0,0" />
+                                                            <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding StatusText}" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0" />
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
 
-                                        <Border Background="#2A2A2A" BorderBrush="#3E3E3E" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,2,0,0">
+                                        <Border Background="{DynamicResource AddCardBgBrush}" BorderBrush="{DynamicResource SubCardBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,2,0,0">
                                             <Grid>
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="Auto" />
@@ -727,8 +481,8 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock x:Name="ColCalNameText" Grid.Row="0" Grid.Column="0" Text="Name" FontSize="11" Foreground="#A3A3A3" Margin="0,0,8,4" />
-                                                <TextBlock x:Name="ColCalUrlText" Grid.Row="0" Grid.Column="1" Text="ICS / webcal URL" FontSize="11" Foreground="#A3A3A3" Margin="0,0,8,4" />
+                                                <TextBlock x:Name="ColCalNameText" Grid.Row="0" Grid.Column="0" Text="Name" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,4" />
+                                                <TextBlock x:Name="ColCalUrlText" Grid.Row="0" Grid.Column="1" Text="ICS / webcal URL" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,4" />
 
                                                 <TextBox x:Name="NewCalNameBox" Grid.Row="1" Grid.Column="0" Margin="0,0,8,0" ToolTip="Name (e.g. Work)" />
                                                 <TextBox x:Name="NewCalUrlBox" Grid.Row="1" Grid.Column="1" Margin="0,0,8,0" ToolTip="https://... or webcal://..." />
@@ -781,8 +535,8 @@
                                     <TextBlock x:Name="DescIdleTrackHeight" Style="{StaticResource CardDescStyle}" Text="Height of the resting bar in Idle. At 4 px or higher, event pills gain vertical inner padding." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="IdleTrackHeightSlider" Width="170" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=IdleTrackHeightSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="IdleTrackHeightSlider" Width="170" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=IdleTrackHeightSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -798,13 +552,27 @@
                                     <TextBlock x:Name="DescTaskbarOffsetY" Style="{StaticResource CardDescStyle}" Text="Vertical gap in pixels between the top edge of the taskbar and the timeline bar." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="TaskbarOffsetYSlider" Width="170" Minimum="0" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=TaskbarOffsetYSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="TaskbarOffsetYSlider" Width="170" Minimum="0" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=TaskbarOffsetYSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
 
                         <Border Style="{StaticResource SettingsCardStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,18,0">
+                                    <TextBlock x:Name="TitleShowTrackInIdle" Style="{StaticResource CardTitleStyle}" Text="Show background track line in Idle" />
+                                    <TextBlock x:Name="DescShowTrackInIdle" Style="{StaticResource CardDescStyle}" Text="Render the background track line across the 24-hour span while in Idle." />
+                                </StackPanel>
+                                <CheckBox x:Name="ShowTrackInIdleCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Checked="OnControlChanged" Unchecked="OnControlChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="CardAlwaysOpaqueIdleTrack" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -832,7 +600,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardTaskbarColor" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -844,14 +612,14 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button Width="32" Height="32" Padding="0" Margin="0,0,8,0" Click="OnPickColorForBoxClick" Tag="TaskbarColorBox">
-                                        <Border x:Name="TaskbarColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#1C1F26" BorderBrush="#88FFFFFF" BorderThickness="1" />
+                                        <Border x:Name="TaskbarColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#1C1F26" BorderBrush="{DynamicResource SwatchBorderBrush}" BorderThickness="1" />
                                     </Button>
                                     <TextBox x:Name="TaskbarColorBox" MinWidth="96" MinHeight="32" Padding="8,4" VerticalContentAlignment="Center" TextChanged="OnColorTextChanged" />
                                 </StackPanel>
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardTrackOpacity" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -862,27 +630,13 @@
                                     <TextBlock x:Name="DescTrackOpacity" Style="{StaticResource CardDescStyle}" Text="Opacity of the background timeline track line." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="TrackOpacitySlider" Width="170" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=TrackOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="TrackOpacitySlider" Width="170" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=TrackOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,18,0">
-                                    <TextBlock x:Name="TitleShowTrackInIdle" Style="{StaticResource CardTitleStyle}" Text="Show background track line in Idle" />
-                                    <TextBlock x:Name="DescShowTrackInIdle" Style="{StaticResource CardDescStyle}" Text="Render the background track line across the 24-hour span while in Idle." />
-                                </StackPanel>
-                                <CheckBox x:Name="ShowTrackInIdleCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Checked="OnControlChanged" Unchecked="OnControlChanged" />
-                            </Grid>
-                        </Border>
-
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardProportionalIdleInset" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -896,21 +650,21 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardActiveShapeAccent" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,18,0">
-                                    <TextBlock x:Name="TitleActiveShapeAccent" Style="{StaticResource CardTitleStyle}" Text="Highlight active segment height in Idle (&lt;= 3 px)" />
-                                    <TextBlock x:Name="DescActiveShapeAccent" Style="{StaticResource CardDescStyle}" Text="Lift active events slightly upward in thin Idle bars (&lt;= 3 px) for instant visibility." />
+                                    <TextBlock x:Name="TitleActiveShapeAccent" Style="{StaticResource CardTitleStyle}" Text="Expand active pill inside Idle track (>= 4 px)" />
+                                    <TextBlock x:Name="DescActiveShapeAccent" Style="{StaticResource CardDescStyle}" Text="Make the active event slightly taller inside the Idle track when rounded pill inset is enabled." />
                                 </StackPanel>
                                 <CheckBox x:Name="ActiveShapeAccentCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Checked="OnControlChanged" Unchecked="OnControlChanged" />
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardIdleOverlapPriority" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -937,8 +691,8 @@
                                     <TextBlock x:Name="DescHoverHeight" Style="{StaticResource CardDescStyle}" Text="Expanded height of the timeline panel when hovered." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="HoverHeightSlider" Width="170" Minimum="32" Maximum="120" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=HoverHeightSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="HoverHeightSlider" Width="170" Minimum="32" Maximum="120" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=HoverHeightSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -954,8 +708,8 @@
                                     <TextBlock x:Name="DescHoverDelay" Style="{StaticResource CardDescStyle}" Text="Delay before expanding on hover to avoid accidental triggers near tray icons." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="HoverDelaySlider" Width="170" Minimum="0" Maximum="600" TickFrequency="25" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=HoverDelaySlider, Path=Value, StringFormat={}{0:0} ms}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="HoverDelaySlider" Width="170" Minimum="0" Maximum="600" TickFrequency="25" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=HoverDelaySlider, Path=Value, StringFormat={}{0:0} ms}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -971,8 +725,41 @@
                                     <TextBlock x:Name="DescLeaveDelay" Style="{StaticResource CardDescStyle}" Text="Delay before collapsing after the cursor leaves the expanded bar." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="LeaveDelaySlider" Width="170" Minimum="0" Maximum="1000" TickFrequency="25" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=LeaveDelaySlider, Path=Value, StringFormat={}{0:0} ms}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="LeaveDelaySlider" Width="170" Minimum="0" Maximum="1000" TickFrequency="25" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=LeaveDelaySlider, Path=Value, StringFormat={}{0:0} ms}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource SettingsCardStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,18,0">
+                                    <TextBlock x:Name="TitleMatchHoverColorToTaskbar" Style="{StaticResource CardTitleStyle}" Text="Match Hover background to Windows 11 taskbar" />
+                                    <TextBlock x:Name="DescMatchHoverColorToTaskbar" Style="{StaticResource CardDescStyle}" Text="Automatically match the expanded Hover backdrop to the Windows 11 taskbar theme and accent." />
+                                </StackPanel>
+                                <CheckBox x:Name="MatchHoverColorToTaskbarCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Checked="OnControlChanged" Unchecked="OnControlChanged" />
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="CardHoverBgColor" Style="{StaticResource SettingsCardStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,18,0">
+                                    <TextBlock x:Name="TitleHoverBgColor" Style="{StaticResource CardTitleStyle}" Text="Custom Hover background color" />
+                                    <TextBlock x:Name="DescHoverBgColor" Style="{StaticResource CardDescStyle}" Text="HEX color of the expanded Hover backdrop when Windows taskbar matching is disabled." />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Width="32" Height="32" Padding="0" Margin="0,0,8,0" Click="OnPickColorForBoxClick" Tag="HoverBgColorBox">
+                                        <Border x:Name="HoverBgColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#1C1F26" BorderBrush="{DynamicResource SwatchBorderBrush}" BorderThickness="1" />
+                                    </Button>
+                                    <TextBox x:Name="HoverBgColorBox" MinWidth="96" MinHeight="32" Padding="8,4" VerticalContentAlignment="Center" TextChanged="OnColorTextChanged" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -988,23 +775,9 @@
                                     <TextBlock x:Name="DescHoverBgOpacity" Style="{StaticResource CardDescStyle}" Text="Opacity of the expanded Hover panel backdrop." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="HoverBgOpacitySlider" Width="170" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=HoverBgOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="HoverBgOpacitySlider" Width="170" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=HoverBgOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
-                            </Grid>
-                        </Border>
-
-                        <Border Style="{StaticResource SettingsCardStyle}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,18,0">
-                                    <TextBlock x:Name="TitleShowTrackInHover" Style="{StaticResource CardTitleStyle}" Text="Show solid track line in Hover" />
-                                    <TextBlock x:Name="DescShowTrackInHover" Style="{StaticResource CardDescStyle}" Text="Render a solid baseline track line along the bottom of the expanded Hover panel." />
-                                </StackPanel>
-                                <CheckBox x:Name="ShowTrackInHoverCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Checked="OnControlChanged" Unchecked="OnControlChanged" />
                             </Grid>
                         </Border>
 
@@ -1022,7 +795,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardHierarchical6hTicks" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1036,7 +809,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardTickAlignment" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1050,7 +823,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardTickColor" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1062,14 +835,14 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button Width="32" Height="32" Padding="0" Margin="0,0,8,0" Click="OnPickColorForBoxClick" Tag="TickColorBox">
-                                        <Border x:Name="TickColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#FFFFFF" BorderBrush="#88FFFFFF" BorderThickness="1" />
+                                        <Border x:Name="TickColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#FFFFFF" BorderBrush="{DynamicResource SwatchBorderBrush}" BorderThickness="1" />
                                     </Button>
                                     <TextBox x:Name="TickColorBox" MinWidth="96" MinHeight="32" Padding="8,4" VerticalContentAlignment="Center" TextChanged="OnColorTextChanged" />
                                 </StackPanel>
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardTickOpacity" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1080,13 +853,13 @@
                                     <TextBlock x:Name="DescTickOpacity" Style="{StaticResource CardDescStyle}" Text="Opacity of standard hourly tick marks." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="TickOpacitySlider" Width="170" Minimum="5" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=TickOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="TickOpacitySlider" Width="170" Minimum="5" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=TickOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardTickBaseHeight" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1097,13 +870,13 @@
                                     <TextBlock x:Name="DescTickBaseHeight" Style="{StaticResource CardDescStyle}" Text="Base height of regular hourly tick marks in pixels." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="TickBaseHeightSlider" Width="170" Minimum="4" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=TickBaseHeightSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="TickBaseHeightSlider" Width="170" Minimum="4" Maximum="24" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=TickBaseHeightSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardShowHourLabels" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1117,7 +890,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardHourLabelStep" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1131,7 +904,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardStackOverlapsInHover" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1145,7 +918,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardAvoidCuttingCardText" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1159,7 +932,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardEnableInspectorTooltip" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1175,7 +948,7 @@
                     </StackPanel>
 
                     <StackPanel x:Name="PageEventsCursor" Visibility="Collapsed">
-                        <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
+                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,13">
                                     <Grid.ColumnDefinitions>
@@ -1190,24 +963,24 @@
                                     <CheckBox x:Name="PastVisibleCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Margin="0,0,12,0" Checked="OnControlChanged" Unchecked="OnControlChanged" />
                                     <ToggleButton x:Name="PastExpandToggle" Grid.Column="2" Style="{StaticResource ExpanderChevronToggleStyle}" IsChecked="True" />
                                 </Grid>
-                                <StackPanel Background="#252525" Visibility="{Binding IsChecked, ElementName=PastExpandToggle, Converter={StaticResource BoolToVis}}">
-                                    <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Padding="18,10">
+                                <StackPanel x:Name="PastInnerPanel" Background="{DynamicResource CardInnerBgBrush}" Visibility="{Binding IsChecked, ElementName=PastExpandToggle, Converter={StaticResource BoolToVis}}">
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                         <Grid>
-                                            <TextBlock x:Name="LabelPastColorText" Text="Color" FontSize="13" Foreground="#D4D4D4" />
+                                            <TextBlock x:Name="LabelPastColorText" Text="Color" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                 <Button Width="32" Height="32" Padding="0" Margin="0,0,8,0" Click="OnPickColorForBoxClick" Tag="PastColorBox">
-                                                    <Border x:Name="PastColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#FFE082" BorderBrush="#88FFFFFF" BorderThickness="1" />
+                                                    <Border x:Name="PastColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#FFE082" BorderBrush="{DynamicResource SwatchBorderBrush}" BorderThickness="1" />
                                                 </Button>
                                                 <TextBox x:Name="PastColorBox" MinWidth="96" MinHeight="32" Padding="8,4" VerticalContentAlignment="Center" TextChanged="OnColorTextChanged" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
-                                    <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Padding="18,10">
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                         <Grid>
-                                            <TextBlock x:Name="LabelPastOpacityText" Text="Opacity" FontSize="13" Foreground="#D4D4D4" />
+                                            <TextBlock x:Name="LabelPastOpacityText" Text="Opacity" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                <Slider x:Name="PastOpacitySlider" Width="170" Minimum="2" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                                <TextBlock Text="{Binding ElementName=PastOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                                <Slider x:Name="PastOpacitySlider" Width="170" Minimum="2" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                                <TextBlock Text="{Binding ElementName=PastOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -1215,7 +988,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
+                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,13">
                                     <Grid.ColumnDefinitions>
@@ -1230,24 +1003,24 @@
                                     <CheckBox x:Name="UpcomingVisibleCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Margin="0,0,12,0" Checked="OnControlChanged" Unchecked="OnControlChanged" />
                                     <ToggleButton x:Name="UpcomingExpandToggle" Grid.Column="2" Style="{StaticResource ExpanderChevronToggleStyle}" IsChecked="True" />
                                 </Grid>
-                                <StackPanel Background="#252525" Visibility="{Binding IsChecked, ElementName=UpcomingExpandToggle, Converter={StaticResource BoolToVis}}">
-                                    <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Padding="18,10">
+                                <StackPanel x:Name="UpcomingInnerPanel" Background="{DynamicResource CardInnerBgBrush}" Visibility="{Binding IsChecked, ElementName=UpcomingExpandToggle, Converter={StaticResource BoolToVis}}">
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                         <Grid>
-                                            <TextBlock x:Name="LabelUpcomingColorText" Text="Color" FontSize="13" Foreground="#D4D4D4" />
+                                            <TextBlock x:Name="LabelUpcomingColorText" Text="Color" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                 <Button Width="32" Height="32" Padding="0" Margin="0,0,8,0" Click="OnPickColorForBoxClick" Tag="UpcomingColorBox">
-                                                    <Border x:Name="UpcomingColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#FFC107" BorderBrush="#88FFFFFF" BorderThickness="1" />
+                                                    <Border x:Name="UpcomingColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#FFC107" BorderBrush="{DynamicResource SwatchBorderBrush}" BorderThickness="1" />
                                                 </Button>
                                                 <TextBox x:Name="UpcomingColorBox" MinWidth="96" MinHeight="32" Padding="8,4" VerticalContentAlignment="Center" TextChanged="OnColorTextChanged" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
-                                    <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Padding="18,10">
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                         <Grid>
-                                            <TextBlock x:Name="LabelUpcomingOpacityText" Text="Opacity" FontSize="13" Foreground="#D4D4D4" />
+                                            <TextBlock x:Name="LabelUpcomingOpacityText" Text="Opacity" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                <Slider x:Name="UpcomingOpacitySlider" Width="170" Minimum="5" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                                <TextBlock Text="{Binding ElementName=UpcomingOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                                <Slider x:Name="UpcomingOpacitySlider" Width="170" Minimum="5" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                                <TextBlock Text="{Binding ElementName=UpcomingOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -1255,7 +1028,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
+                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,13">
                                     <Grid.ColumnDefinitions>
@@ -1270,36 +1043,36 @@
                                     <CheckBox x:Name="ActiveVisibleCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Margin="0,0,12,0" Checked="OnControlChanged" Unchecked="OnControlChanged" />
                                     <ToggleButton x:Name="ActiveExpandToggle" Grid.Column="2" Style="{StaticResource ExpanderChevronToggleStyle}" IsChecked="True" />
                                 </Grid>
-                                <StackPanel Background="#252525" Visibility="{Binding IsChecked, ElementName=ActiveExpandToggle, Converter={StaticResource BoolToVis}}">
-                                    <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Padding="18,10">
+                                <StackPanel x:Name="ActiveInnerPanel" Background="{DynamicResource CardInnerBgBrush}" Visibility="{Binding IsChecked, ElementName=ActiveExpandToggle, Converter={StaticResource BoolToVis}}">
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                         <Grid>
-                                            <TextBlock x:Name="LabelActiveColorText" Text="Color" FontSize="13" Foreground="#D4D4D4" />
+                                            <TextBlock x:Name="LabelActiveColorText" Text="Color" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                 <Button Width="32" Height="32" Padding="0" Margin="0,0,8,0" Click="OnPickColorForBoxClick" Tag="ActiveColorBox">
-                                                    <Border x:Name="ActiveColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#00E5FF" BorderBrush="#88FFFFFF" BorderThickness="1" />
+                                                    <Border x:Name="ActiveColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#00E5FF" BorderBrush="{DynamicResource SwatchBorderBrush}" BorderThickness="1" />
                                                 </Button>
                                                 <TextBox x:Name="ActiveColorBox" MinWidth="96" MinHeight="32" Padding="8,4" VerticalContentAlignment="Center" TextChanged="OnColorTextChanged" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
-                                    <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Padding="18,10">
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                         <Grid>
-                                            <TextBlock x:Name="LabelActiveOpacityText" Text="Opacity" FontSize="13" Foreground="#D4D4D4" />
+                                            <TextBlock x:Name="LabelActiveOpacityText" Text="Opacity" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                <Slider x:Name="ActiveOpacitySlider" Width="170" Minimum="10" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                                <TextBlock Text="{Binding ElementName=ActiveOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                                <Slider x:Name="ActiveOpacitySlider" Width="170" Minimum="10" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                                <TextBlock Text="{Binding ElementName=ActiveOpacitySlider, Path=Value, StringFormat={}{0:0}%}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
-                                    <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Padding="18,10">
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                         <Grid>
                                             <StackPanel Margin="0,0,18,0">
-                                                <TextBlock x:Name="LabelPreStartSecText" Text="Pre-start trigger before DTSTART (0–300 sec)" FontSize="13" Foreground="#D4D4D4" />
+                                                <TextBlock x:Name="LabelPreStartSecText" Text="Pre-start trigger before DTSTART (0–300 sec)" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 <TextBlock x:Name="DescPreStartSecText" Style="{StaticResource CardDescStyle}" Text="Switch an upcoming event to Active this many seconds before its DTSTART." />
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                <Slider x:Name="PreStartSlider" Width="170" Minimum="0" Maximum="300" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                                <TextBlock Text="{Binding ElementName=PreStartSlider, Path=Value, StringFormat={}{0:0} s}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                                <Slider x:Name="PreStartSlider" Width="170" Minimum="0" Maximum="300" TickFrequency="5" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                                <TextBlock Text="{Binding ElementName=PreStartSlider, Path=Value, StringFormat={}{0:0} s}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -1307,7 +1080,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardMinEventWidth" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -1318,13 +1091,13 @@
                                     <TextBlock x:Name="DescMinEventWidth" Style="{StaticResource CardDescStyle}" Text="Minimum rendered width so brief 5–15 minute events remain visible." />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Slider x:Name="MinWidthSlider" Width="170" Minimum="1" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                    <TextBlock Text="{Binding ElementName=MinWidthSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                    <Slider x:Name="MinWidthSlider" Width="170" Minimum="1" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                    <TextBlock Text="{Binding ElementName=MinWidthSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
 
-                        <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
+                        <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,13">
                                     <Grid.ColumnDefinitions>
@@ -1339,30 +1112,43 @@
                                     <CheckBox x:Name="ShowTimeMarkerCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Margin="0,0,12,0" Checked="OnControlChanged" Unchecked="OnControlChanged" />
                                     <ToggleButton x:Name="TimeMarkerExpandToggle" Grid.Column="2" Style="{StaticResource ExpanderChevronToggleStyle}" IsChecked="True" />
                                 </Grid>
-                                <StackPanel Background="#252525" Visibility="{Binding IsChecked, ElementName=TimeMarkerExpandToggle, Converter={StaticResource BoolToVis}}">
-                                    <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Padding="18,10">
+                                <StackPanel x:Name="TimeMarkerInnerPanel" Background="{DynamicResource CardInnerBgBrush}" Visibility="{Binding IsChecked, ElementName=TimeMarkerExpandToggle, Converter={StaticResource BoolToVis}}">
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,18,0">
+                                                <TextBlock x:Name="TitleAdaptiveTimeMarkerColor" Text="Adaptive cursor color (auto contrast)" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock x:Name="DescAdaptiveTimeMarkerColor" Style="{StaticResource CardDescStyle}" Text="Automatically pick black or white for maximum contrast over the wallpaper or taskbar." />
+                                            </StackPanel>
+                                            <CheckBox x:Name="AdaptiveTimeMarkerColorCheck" Grid.Column="1" Style="{StaticResource Win11ToggleSwitchStyle}" Checked="OnControlChanged" Unchecked="OnControlChanged" />
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="RowTimeMarkerColor" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                         <Grid>
                                             <StackPanel Margin="0,0,18,0">
-                                                <TextBlock x:Name="TitleTimeMarkerColor" Text="Time marker color" FontSize="13" Foreground="#D4D4D4" />
+                                                <TextBlock x:Name="TitleTimeMarkerColor" Text="Time marker color" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 <TextBlock x:Name="DescTimeMarkerColor" Style="{StaticResource CardDescStyle}" Text="Color of the current-time cursor line." />
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <Button Width="32" Height="32" Padding="0" Margin="0,0,8,0" Click="OnPickColorForBoxClick" Tag="TimeMarkerColorBox">
-                                                    <Border x:Name="TimeMarkerColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#FFFFFF" BorderBrush="#88FFFFFF" BorderThickness="1" />
+                                                    <Border x:Name="TimeMarkerColorSwatch" Width="20" Height="20" CornerRadius="10" Background="#FFFFFF" BorderBrush="{DynamicResource SwatchBorderBrush}" BorderThickness="1" />
                                                 </Button>
                                                 <TextBox x:Name="TimeMarkerColorBox" MinWidth="96" MinHeight="32" Padding="8,4" VerticalContentAlignment="Center" TextChanged="OnColorTextChanged" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
-                                    <Border BorderBrush="#373737" BorderThickness="0,1,0,0" Padding="18,10">
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
                                         <Grid>
                                             <StackPanel Margin="0,0,18,0">
-                                                <TextBlock x:Name="TitleTimeMarkerWidth" Text="Time marker width (1–5 px)" FontSize="13" Foreground="#D4D4D4" />
+                                                <TextBlock x:Name="TitleTimeMarkerWidth" Text="Time marker width (1–5 px)" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
                                                 <TextBlock x:Name="DescTimeMarkerWidth" Style="{StaticResource CardDescStyle}" Text="Thickness of the current-time cursor line in pixels." />
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                <Slider x:Name="TimeMarkerWidthSlider" Width="170" Minimum="1" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSliderChanged" />
-                                                <TextBlock Text="{Binding ElementName=TimeMarkerWidthSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="#D4D4D4" />
+                                                <Slider x:Name="TimeMarkerWidthSlider" Width="170" Minimum="1" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                                <TextBlock Text="{Binding ElementName=TimeMarkerWidthSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -1370,7 +1156,7 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource SettingsCardStyle}">
+                        <Border x:Name="CardEnableGlow" Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
