@@ -303,6 +303,7 @@ public partial class SettingsWindow : Window
             TimeMarkerColorBox.Text = cfg.TimeMarkerColor;
             UpdateBrushPreview(TimeMarkerColorSwatch, cfg.TimeMarkerColor);
             TimeMarkerWidthSlider.Value = cfg.TimeMarkerWidth;
+            TimeMarkerHoverInsetSlider.Value = cfg.TimeMarkerHoverInset;
             HoverHeightSlider.Value = cfg.HoverHeight;
             HoverDelaySlider.Value = cfg.HoverDelayMs;
             LeaveDelaySlider.Value = cfg.LeaveDelayMs;
@@ -423,6 +424,8 @@ public partial class SettingsWindow : Window
         DescTimeMarkerColor.Text = LocalizationService.Get("DescTimeMarkerColor");
         TitleTimeMarkerWidth.Text = LocalizationService.Get("LabelTimeMarkerWidth").TrimEnd(':');
         DescTimeMarkerWidth.Text = LocalizationService.Get("DescTimeMarkerWidth");
+        TitleTimeMarkerHoverInset.Text = LocalizationService.Get("LabelTimeMarkerHoverInset").TrimEnd(':');
+        DescTimeMarkerHoverInset.Text = LocalizationService.Get("DescTimeMarkerHoverInset");
         TitleHoverHeight.Text = LocalizationService.Get("LabelHoverHeight").TrimEnd(':');
         DescHoverHeight.Text = LocalizationService.Get("DescHoverHeight");
         TitleHoverDelay.Text = LocalizationService.Get("LabelHoverDelay").TrimEnd(':');
@@ -733,6 +736,7 @@ public partial class SettingsWindow : Window
             _workingConfig.TimeMarkerColor = TimeMarkerColorBox.Text.Trim().ToUpperInvariant();
         }
         _workingConfig.TimeMarkerWidth = (int)Math.Round(TimeMarkerWidthSlider.Value);
+        _workingConfig.TimeMarkerHoverInset = (int)Math.Round(TimeMarkerHoverInsetSlider.Value);
         _workingConfig.HoverHeight = (int)Math.Round(HoverHeightSlider.Value);
         _workingConfig.HoverDelayMs = (int)Math.Round(HoverDelaySlider.Value);
         _workingConfig.LeaveDelayMs = (int)Math.Round(LeaveDelaySlider.Value);

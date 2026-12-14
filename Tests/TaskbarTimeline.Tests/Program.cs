@@ -1221,32 +1221,51 @@ internal static class Program
 
     private static void TestHoverTimeMarkerVerticalBand()
     {
+        AppConfig def = AppConfig.CreateDefault();
+        AssertEqual(def.TimeMarkerHoverInset, 5, "Default TimeMarkerHoverInset must be 5");
+
+        AppConfig low = AppConfig.CreateDefault();
+        low.TimeMarkerHoverInset = -3;
+        low.Normalize();
+        AssertEqual(low.TimeMarkerHoverInset, 0, "Normalize must clamp TimeMarkerHoverInset min to 0");
+
+        AppConfig high = AppConfig.CreateDefault();
+        high.TimeMarkerHoverInset = 10;
+        high.Normalize();
+        AssertEqual(high.TimeMarkerHoverInset, 5, "Normalize must clamp TimeMarkerHoverInset max to 5");
+
+        high.TimeMarkerHoverInset = 3;
+        AssertEqual(high.Clone().TimeMarkerHoverInset, 3, "Clone must preserve TimeMarkerHoverInset");
+
         foreach (double hoverHeight in new[] { 48.0, 64.0 })
         {
             foreach (double idleHeight in new[] { 2.0, 6.0 })
             {
-                foreach (bool hasLabels in new[] { false, true })
+                foreach (int inset in new[] { 0, 2, 5 })
                 {
-                    (double idleTop, double idleBot) = TimelineRenderView.ComputeHoverTimeMarkerBand(idleHeight, 0.0, hoverHeight, hasLabels, 0.0);
+                    (double idleTop, double idleBot) = TimelineRenderView.ComputeHoverTimeMarkerBand(idleHeight, 0.0, hoverHeight, inset, 0.0);
                     Assert(Math.Abs(idleTop - (hoverHeight - idleHeight)) < 1e-6 && Math.Abs(idleBot - hoverHeight) < 1e-6,
                         $"Marker band at progress=0 must match idleHeight={idleHeight}");
 
-                    (double hoverTop, double hoverBot) = TimelineRenderView.ComputeHoverTimeMarkerBand(idleHeight, 0.0, hoverHeight, hasLabels, 1.0);
-                    (double cardBandTop, double cardAvailH) = TimelineRenderView.ComputeHoverCardVerticalBand(0.0, hoverHeight, hasLabels);
-                    double expectedCardBot = cardBandTop + cardAvailH;
-
-                    Assert(Math.Abs(hoverTop - cardBandTop) < 1e-6 && Math.Abs(hoverBot - expectedCardBot) < 1e-6,
-                        $"Marker band at progress=1 must match card band for hoverHeight={hoverHeight}, hasLabels={hasLabels}");
-                    Assert(hoverTop > 0.0 && hoverBot < hoverHeight,
-                        $"Marker band at progress=1 must not touch top/bottom edges for hoverHeight={hoverHeight}, hasLabels={hasLabels}");
+                    (double hoverTop, double hoverBot) = TimelineRenderView.ComputeHoverTimeMarkerBand(idleHeight, 0.0, hoverHeight, inset, 1.0);
+                    Assert(Math.Abs(hoverTop - inset) < 1e-6 && Math.Abs(hoverBot - (hoverHeight - inset)) < 1e-6,
+                        $"Marker band at progress=1 must match inset={inset} for hoverHeight={hoverHeight}");
                     Assert(Math.Abs(((hoverTop + hoverBot) / 2.0) - (hoverHeight / 2.0)) < 1e-6,
-                        $"Marker band at progress=1 must be centered for hoverHeight={hoverHeight}, hasLabels={hasLabels}");
+                        $"Marker band at progress=1 must be centered for hoverHeight={hoverHeight}, inset={inset}");
 
-                    (double midTop, double midBot) = TimelineRenderView.ComputeHoverTimeMarkerBand(idleHeight, 0.0, hoverHeight, hasLabels, 0.5);
+                    (double midTop, double midBot) = TimelineRenderView.ComputeHoverTimeMarkerBand(idleHeight, 0.0, hoverHeight, inset, 0.5);
                     Assert(midTop < idleTop && midTop > hoverTop,
-                        $"Marker Top at progress=0.5 must interpolate between Idle and Hover for hoverHeight={hoverHeight}");
-                    Assert(midBot < idleBot && midBot > hoverBot,
-                        $"Marker Bottom at progress=0.5 must interpolate between Idle and Hover for hoverHeight={hoverHeight}");
+                        $"Marker Top at progress=0.5 must interpolate between Idle and Hover for hoverHeight={hoverHeight}, inset={inset}");
+                    if (inset > 0)
+                    {
+                        Assert(midBot < idleBot && midBot > hoverBot,
+                            $"Marker Bottom at progress=0.5 must interpolate between Idle and Hover for hoverHeight={hoverHeight}, inset={inset}");
+                    }
+                    else
+                    {
+                        Assert(Math.Abs(midBot - hoverHeight) < 1e-6,
+                            $"Marker Bottom at progress=0.5 with inset=0 must remain at baseline for hoverHeight={hoverHeight}");
+                    }
                 }
             }
         }

@@ -1152,6 +1152,18 @@
                                             </StackPanel>
                                         </Grid>
                                     </Border>
+                                    <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="18,10">
+                                        <Grid>
+                                            <StackPanel Margin="0,0,18,0">
+                                                <TextBlock x:Name="TitleTimeMarkerHoverInset" Text="Hover vertical inset (0–5 px)" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                                <TextBlock x:Name="DescTimeMarkerHoverInset" Style="{StaticResource CardDescStyle}" Text="Top and bottom inset of the current-time cursor inside the expanded Hover bar." />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Slider x:Name="TimeMarkerHoverInsetSlider" Width="170" Minimum="0" Maximum="5" TickFrequency="1" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" ValueChanged="OnSliderChanged" />
+                                                <TextBlock Text="{Binding ElementName=TimeMarkerHoverInsetSlider, Path=Value, StringFormat={}{0:0} px}" Width="46" Margin="10,0,0,0" HorizontalAlignment="Right" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
                                 </StackPanel>
                             </StackPanel>
                         </Border>

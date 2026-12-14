@@ -1038,15 +1038,18 @@ public sealed class TimelineRenderView : FrameworkElement
         double idleTrackHeight,
         double finalBarTop,
         double baselineY,
-        bool hasHourLabels,
+        double hoverInsetPx,
         double progress)
     {
         double clampedProgress = Math.Clamp(progress, 0.0, 1.0);
         double idleMarkerH = Math.Max(1.0, idleTrackHeight);
         double idleTop = Math.Max(0.0, baselineY - idleMarkerH);
         double idleBottom = baselineY;
-        (double hoverTop, double hoverAvailHeight) = ComputeHoverCardVerticalBand(finalBarTop, baselineY, hasHourLabels);
-        double hoverBottom = Math.Min(baselineY, hoverTop + hoverAvailHeight);
+        double barHeight = Math.Max(1.0, baselineY - finalBarTop);
+        double maxInset = Math.Max(0.0, (barHeight - 1.0) / 2.0);
+        double inset = Math.Clamp(hoverInsetPx, 0.0, maxInset);
+        double hoverTop = finalBarTop + inset;
+        double hoverBottom = baselineY - inset;
         double markerTop = idleTop + (hoverTop - idleTop) * clampedProgress;
         double markerBottom = idleBottom + (hoverBottom - idleBottom) * clampedProgress;
         return (markerTop, Math.Max(markerTop + 1.0, markerBottom));
@@ -1072,7 +1075,7 @@ public sealed class TimelineRenderView : FrameworkElement
             _config.IdleTrackHeight,
             finalBarTop,
             baselineY,
-            _config.ShowHourlyTicks && _config.ShowHourLabels,
+            _config.TimeMarkerHoverInset,
             progress);
 
         System.Windows.Media.Color idleColor = ResolveIdleMarkerColor(shouldDrawOpaqueIdle, isIdleLight, markerX + markerW / 2.0, idleMarkerTop - 3.0);

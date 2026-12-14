@@ -56,6 +56,7 @@ public sealed class AppConfig
     public bool AdaptiveTimeMarkerColor { get; set; } = true;
     public string TimeMarkerColor { get; set; } = "#FFFFFF";
     public int TimeMarkerWidth { get; set; } = 2;
+    public int TimeMarkerHoverInset { get; set; } = 5;
     public int HoverHeight { get; set; } = 48;
     public int HoverDelayMs { get; set; } = 200;
     public int LeaveDelayMs { get; set; } = 150;
@@ -119,6 +120,7 @@ public sealed class AppConfig
 
         TimeMarkerColor = NormalizeHexColor(TimeMarkerColor, "#FFFFFF");
         TimeMarkerWidth = Math.Clamp(TimeMarkerWidth, 1, 5);
+        TimeMarkerHoverInset = Math.Clamp(TimeMarkerHoverInset, 0, 5);
         HoverHeight = Math.Clamp(HoverHeight, 32, 120);
         HoverDelayMs = Math.Clamp(HoverDelayMs, 0, 600);
         LeaveDelayMs = Math.Clamp(LeaveDelayMs, 0, 1000);
@@ -194,6 +196,7 @@ public sealed class AppConfig
         AdaptiveTimeMarkerColor = AdaptiveTimeMarkerColor,
         TimeMarkerColor = TimeMarkerColor,
         TimeMarkerWidth = TimeMarkerWidth,
+        TimeMarkerHoverInset = TimeMarkerHoverInset,
         HoverHeight = HoverHeight,
         HoverDelayMs = HoverDelayMs,
         LeaveDelayMs = LeaveDelayMs,
