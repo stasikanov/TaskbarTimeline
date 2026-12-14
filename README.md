@@ -1,4 +1,5 @@
 # TaskbarTimeline
+<img width="1376" height="768" alt="b3dfe87e-3afd-42a4-ad71-de8aa2709547" src="https://github.com/user-attachments/assets/f2aebc5d-8f61-40f4-84bd-6313ea6906c6" />
 
 A minimalist Windows 11 desktop utility (.NET 8 / WPF) that docks directly above the taskbar and visualizes your 24-hour daily schedule from iCalendar (`.ics` / `webcal://`) feeds.
 
