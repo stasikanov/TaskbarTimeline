@@ -2,9 +2,6 @@ using System.Globalization;
 
 namespace TaskbarTimeline.Services;
 
-/// <summary>
-/// Provides runtime localization between English (default) and Russian with live change notifications.
-/// </summary>
 public static class LocalizationService
 {
     public const string AutoLanguage = "Auto";
@@ -43,7 +40,6 @@ public static class LocalizationService
         ["TitleSyncNowCard"] = "Calendar synchronization",
         ["CardTimeMarkerTitle"] = "Current time cursor",
 
-        // Card Descriptions (EN)
         ["DescDisplayMode"] = "Show the timeline bar only on the primary monitor or across all connected displays.",
         ["DescMatchTaskbarColor"] = "Automatically sample the Windows 11 taskbar theme and accent color from the system.",
         ["DescTaskbarColor"] = "Custom base HEX color used when automatic taskbar matching is disabled or as a fallback.",
@@ -94,7 +90,6 @@ public static class LocalizationService
         ["ConfirmResetTitle"] = "Reset settings",
         ["ConfirmResetMessage"] = "Reset all visual and behavior settings to defaults? Your calendar list will be kept.",
 
-        // Tab 1: Track & Taskbar
         ["HeaderTrackTaskbar"] = "Track & Taskbar Docking",
         ["LabelDisplayMode"] = "Display on monitors:",
         ["MonitorPrimaryOnly"] = "Primary monitor only",
@@ -110,7 +105,6 @@ public static class LocalizationService
         ["CheckShowTrackInHover"] = "Show solid track line in Hover",
         ["CheckEnableGlow"] = "Soft glow effect on active elements",
 
-        // Tab 2: Events & Scaling
         ["HeaderEventsScaling"] = "Event States & Scaling",
         ["CardPastTitle"] = "Past events",
         ["CardUpcomingTitle"] = "Upcoming events",
@@ -126,7 +120,6 @@ public static class LocalizationService
         ["PriorityActiveFirst"] = "Active > Upcoming > Past",
         ["PriorityPastFirst"] = "Past > Upcoming > Active",
 
-        // Tab 3: Ticks & Labels
         ["HeaderTicksLabels"] = "Hourly Ticks & Hour Labels (Hover)",
         ["CheckShowHourlyTicks"] = "Show hourly ticks (0..24) in Hover",
         ["CheckHierarchical6hTicks"] = "Emphasize every 6 hours (00, 06, 12, 18, 24)",
@@ -143,7 +136,6 @@ public static class LocalizationService
         ["Step3h"] = "Every 3 hours (00:00, 03:00...)",
         ["Step6h"] = "Every 6 hours (00:00, 06:00, 12:00, 18:00)",
 
-        // Tab 4: Cursor & Hover
         ["HeaderCursorHover"] = "Current Time Cursor & Hover Cards",
         ["CheckShowTimeMarker"] = "Show current time vertical line",
         ["LabelTimeMarkerColor"] = "Time marker color:",
@@ -155,7 +147,6 @@ public static class LocalizationService
         ["CheckAvoidCuttingCardText"] = "Prevent time marker from cutting across card text",
         ["CheckEnableInspectorTooltip"] = "Show inspector tooltip on card hover",
 
-        // Tab 5: Calendars & System
         ["HeaderSubscriptions"] = "ICS / webcal calendar subscriptions",
         ["ColCalShow"] = "On",
         ["ColCalName"] = "Name",
@@ -182,7 +173,6 @@ public static class LocalizationService
         ["FsAlwaysHide"] = "Always hide",
         ["FsIgnore"] = "Ignore",
 
-        // Footer & Statuses
         ["BtnResetDefaults"] = "Reset to defaults",
         ["BtnOpenConfigFolder"] = "Open config.json folder",
         ["CheckPreviewHover"] = "Pin Hover preview",
@@ -196,7 +186,6 @@ public static class LocalizationService
         ["StatusSyncing"] = "Status: syncing...",
         ["StatusLastSyncFmt"] = "Last sync: {0} ({1})",
 
-        // Sync & Inspector Tooltip
         ["SyncWaiting"] = "Waiting for sync",
         ["SyncNoActiveCalendars"] = "No active calendars",
         ["SyncCacheLoaded"] = "Cache loaded",
@@ -237,7 +226,6 @@ public static class LocalizationService
         ["TitleSyncNowCard"] = "Синхронизация календарей",
         ["CardTimeMarkerTitle"] = "Курсор текущего времени",
 
-        // Card Descriptions (RU)
         ["DescDisplayMode"] = "Показывать полосу таймлайна только на основном мониторе или на всех подключённых экранах.",
         ["DescMatchTaskbarColor"] = "Автоматически определять цвет и тему панели задач Windows 11 из системы.",
         ["DescTaskbarColor"] = "Базовый HEX-цвет трека и подложки, если автоподбор отключён или недоступен.",
@@ -288,7 +276,6 @@ public static class LocalizationService
         ["ConfirmResetTitle"] = "Сброс настроек",
         ["ConfirmResetMessage"] = "Сбросить все настройки оформления и поведения на значения по умолчанию? Список календарей сохранится.",
 
-        // Tab 1: Track & Taskbar
         ["HeaderTrackTaskbar"] = "Трек и стыковка с панелью задач",
         ["LabelDisplayMode"] = "Отображать на экранах:",
         ["MonitorPrimaryOnly"] = "Только основной экран",
@@ -304,7 +291,6 @@ public static class LocalizationService
         ["CheckShowTrackInHover"] = "Показывать сплошную линию трека в Hover",
         ["CheckEnableGlow"] = "Эффект свечения активных элементов",
 
-        // Tab 2: Events & Scaling
         ["HeaderEventsScaling"] = "Состояния событий и масштабирование",
         ["CardPastTitle"] = "Прошедшие события (Past)",
         ["CardUpcomingTitle"] = "Будущие события (Upcoming)",
@@ -320,7 +306,6 @@ public static class LocalizationService
         ["PriorityActiveFirst"] = "Active > Upcoming > Past",
         ["PriorityPastFirst"] = "Past > Upcoming > Active",
 
-        // Tab 3: Ticks & Labels
         ["HeaderTicksLabels"] = "Часовые засечки и подписи часов (Hover)",
         ["CheckShowHourlyTicks"] = "Отображать часовые засечки (0..24) в Hover",
         ["CheckHierarchical6hTicks"] = "Выделять каждые 6 часов (00, 06, 12, 18, 24)",
@@ -337,7 +322,6 @@ public static class LocalizationService
         ["Step3h"] = "Каждые 3 часа (00:00, 03:00...)",
         ["Step6h"] = "Каждые 6 часов (00:00, 06:00, 12:00, 18:00)",
 
-        // Tab 4: Cursor & Hover
         ["HeaderCursorHover"] = "Курсор времени, Hover и карточки",
         ["CheckShowTimeMarker"] = "Показывать вертикальную линию текущего времени",
         ["LabelTimeMarkerColor"] = "Цвет линии времени:",
@@ -349,7 +333,6 @@ public static class LocalizationService
         ["CheckAvoidCuttingCardText"] = "Не перекрывать текст карточек линией времени",
         ["CheckEnableInspectorTooltip"] = "Всплывающий инспектор при наведении на карточку",
 
-        // Tab 5: Calendars & System
         ["HeaderSubscriptions"] = "Подписки на ICS / webcal календари",
         ["ColCalShow"] = "Вкл",
         ["ColCalName"] = "Название",
@@ -376,7 +359,6 @@ public static class LocalizationService
         ["FsAlwaysHide"] = "Всегда скрывать",
         ["FsIgnore"] = "Игнорировать",
 
-        // Footer & Statuses
         ["BtnResetDefaults"] = "Сбросить по умолчанию",
         ["BtnOpenConfigFolder"] = "Открыть config.json",
         ["CheckPreviewHover"] = "Закрепить Hover",
@@ -390,7 +372,6 @@ public static class LocalizationService
         ["StatusSyncing"] = "Статус: синхронизация...",
         ["StatusLastSyncFmt"] = "Последняя синхронизация: {0} ({1})",
 
-        // Sync & Inspector Tooltip
         ["SyncWaiting"] = "Ожидание синхронизации",
         ["SyncNoActiveCalendars"] = "Нет активных календарей",
         ["SyncCacheLoaded"] = "Кэш загружен",

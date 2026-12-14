@@ -2,9 +2,6 @@ using System.IO;
 
 namespace TaskbarTimeline.Services;
 
-/// <summary>
-/// Resolves portable storage directories (config/ and logs/) alongside the executable.
-/// </summary>
 public static class AppPaths
 {
     public static string BaseDirectory

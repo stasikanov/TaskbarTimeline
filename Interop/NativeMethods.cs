@@ -3,10 +3,6 @@ using System.Text;
 
 namespace TaskbarTimeline.Interop;
 
-/// <summary>
-/// 64-bit safe Win32 P/Invoke declarations for AppBar registration, window positioning,
-/// DPI queries, monitor bounds, and fullscreen detection.
-/// </summary>
 internal static class NativeMethods
 {
     public const int ABM_NEW = 0x00000000;

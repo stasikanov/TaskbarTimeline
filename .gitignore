@@ -1,4 +1,3 @@
-# Build & publish outputs
 bin/
 obj/
 publish/
@@ -7,7 +6,6 @@ publish/
 *.pdb
 *.nupkg
 
-# IDE & OS metadata
 .vs/
 .vscode/
 *.user
@@ -15,7 +13,6 @@ publish/
 Thumbs.db
 .DS_Store
 
-# Portable runtime data & private calendar configs/caches
 config/
 logs/
 config.json

@@ -9,9 +9,6 @@ public enum EventState
     Active
 }
 
-/// <summary>
-/// Represents a concrete calendar event instance projected onto the 24-hour timeline.
-/// </summary>
 public sealed class TimelineEvent
 {
     public string Uid { get; set; } = string.Empty;
@@ -23,9 +20,6 @@ public sealed class TimelineEvent
     public string? CustomUpcomingColorHex { get; set; }
     public EventState State { get; set; } = EventState.Upcoming;
 
-    /// <summary>
-    /// Computes the event state relative to <paramref name="now"/> and <paramref name="preStartTriggerSeconds"/>.
-    /// </summary>
     public EventState ComputeState(DateTimeOffset now, int preStartTriggerSeconds)
     {
         int clampedPreStart = Math.Max(0, preStartTriggerSeconds);
@@ -42,19 +36,12 @@ public sealed class TimelineEvent
         return EventState.Upcoming;
     }
 
-    /// <summary>
-    /// Updates <see cref="State"/> in place and returns the new state.
-    /// </summary>
     public EventState UpdateState(DateTimeOffset now, int preStartTriggerSeconds)
     {
         State = ComputeState(now, preStartTriggerSeconds);
         return State;
     }
 
-    /// <summary>
-    /// Maps the event's [Start, End] interval onto [0.0, 1.0] for the specified civil date in <paramref name="tz"/>.
-    /// Events crossing midnight are clamped cleanly to [0.0, 1.0].
-    /// </summary>
     public (double StartFrac, double EndFrac) GetDayFractionRange(DateTime civilDateInTargetTz, TimeZoneInfo tz)
     {
         DateTime dayStartLocal = DateTime.SpecifyKind(civilDateInTargetTz.Date, DateTimeKind.Unspecified);
@@ -82,9 +69,6 @@ public sealed class TimelineEvent
         return (startFrac, endFrac);
     }
 
-    /// <summary>
-    /// Formats the event time range as HH:mm–HH:mm in <paramref name="tz"/>.
-    /// </summary>
     public string TimeRangeLabel(TimeZoneInfo tz)
     {
         DateTimeOffset startLocal = TimeZoneInfo.ConvertTime(Start, tz);

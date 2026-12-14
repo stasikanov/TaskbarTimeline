@@ -102,17 +102,12 @@ internal static class MonitorEnumerator
             }
             catch
             {
-                // Fallback below
             }
         }
         return 1.0;
     }
 }
 
-/// <summary>
-/// Manages Win32 AppBar registration (ABE_BOTTOM on primary monitor) or docked taskbar
-/// positioning on secondary monitors, DPI-aware geometry, hover expansion, and shell messages.
-/// </summary>
 public sealed class AppBarController : IDisposable
 {
     private readonly Window _window;
@@ -157,10 +152,6 @@ public sealed class AppBarController : IDisposable
         _targetDeviceName = targetDeviceName;
     }
 
-    /// <summary>
-    /// Initializes HWND styles, hooks WndProc, and registers the AppBar with Windows Shell.
-    /// Must be called after the window handle is created (e.g., SourceInitialized).
-    /// </summary>
     public void AttachAndRegister()
     {
         if (_disposed)
@@ -217,10 +208,6 @@ public sealed class AppBarController : IDisposable
         _isRegistered = result != UIntPtr.Zero;
     }
 
-    /// <summary>
-    /// Reserves (idleHeightDip + taskbarOffsetYDip) at the bottom of the primary monitor's
-    /// work area via SHAppBarMessage, or docks directly above the target secondary taskbar via SetWindowPos.
-    /// </summary>
     public void UpdateAppBarPosition(double idleHeightDip, double taskbarOffsetYDip, double idleVisualHeightDip)
     {
         if (_disposed || _hwnd == IntPtr.Zero)
@@ -312,10 +299,6 @@ public sealed class AppBarController : IDisposable
         }
     }
 
-    /// <summary>
-    /// Expands or collapses the timeline window upward from the AppBar bottom without
-    /// modifying Windows work-area reservation (never calls ABM_SETPOS).
-    /// </summary>
     public void SetHoverGeometry(double hoverHeightDip, double taskbarOffsetYDip, bool isExpanded)
     {
         if (_disposed || _hwnd == IntPtr.Zero)
@@ -362,10 +345,6 @@ public sealed class AppBarController : IDisposable
         }
     }
 
-    /// <summary>
-    /// Suppresses (unregisters) or restores the AppBar reservation without disposing the controller.
-    /// Used when the user manually hides or shows the timeline from the tray menu.
-    /// </summary>
     public void SetSuppressed(bool suppressed)
     {
         if (_disposed || _isSuppressed == suppressed)
@@ -418,9 +397,6 @@ public sealed class AppBarController : IDisposable
             NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
     }
 
-    /// <summary>
-    /// Idempotently removes the AppBar registration from Windows Shell.
-    /// </summary>
     public void Unregister()
     {
         if (_hwnd == IntPtr.Zero || !_isRegistered)

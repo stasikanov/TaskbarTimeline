@@ -11,9 +11,6 @@ using TaskbarTimeline.Services;
 
 namespace TaskbarTimeline.UI;
 
-/// <summary>
-/// Borderless transparent AppBar window hosting the 24-hour timeline bar and hover card view.
-/// </summary>
 public partial class TimelineWindow : Window
 {
     private readonly IcsCalendarService _calendarService;
@@ -93,9 +90,6 @@ public partial class TimelineWindow : Window
         _tickTimer.Start();
     }
 
-    /// <summary>
-    /// Applies a new configuration immediately, updating AppBar geometry, events, and rendering.
-    /// </summary>
     public void ApplyConfig(AppConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -453,9 +447,6 @@ public sealed record HoveredCardInfo(
     string AccentHex,
     double BarTopY);
 
-/// <summary>
-/// Custom DPI-crisp DrawingContext renderer and hit-tester implementing the prototype Idle &amp; Hover visuals.
-/// </summary>
 public sealed class TimelineRenderView : FrameworkElement
 {
     public static readonly DependencyProperty ExpandProgressProperty = DependencyProperty.Register(
@@ -617,7 +608,6 @@ public sealed class TimelineRenderView : FrameworkElement
 
     private void RenderIdle(DrawingContext dc, double width, double baselineY)
     {
-        // Invisible 1/255 alpha hit-test strip strictly within IdleTrackHeight above TaskbarOffsetY
         double hitTop = Math.Max(0.0, baselineY - _config.IdleTrackHeight);
         var hitBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(1, 0, 0, 0));
         hitBrush.Freeze();
@@ -763,7 +753,6 @@ public sealed class TimelineRenderView : FrameworkElement
         double barTop = Math.Floor(Math.Max(0.0, baselineY - currentHeight) * dpi.DpiScaleY) / dpi.DpiScaleY;
         var barRect = new System.Windows.Rect(0, barTop, width, Math.Max(1.0, baselineY - barTop));
 
-        // 1. Borderless backdrop (no outer borders/hairlines)
         System.Windows.Media.Color baseCol = ResolveTrackColor(out bool isLightTheme);
         byte bgAlpha = (byte)Math.Clamp(Math.Round(255.0 * _config.HoverBackgroundOpacity * progress), 1, 255);
         var bgBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(bgAlpha, baseCol.R, baseCol.G, baseCol.B));
@@ -773,7 +762,6 @@ public sealed class TimelineRenderView : FrameworkElement
         dc.PushClip(new RectangleGeometry(barRect));
         try
         {
-            // 2. Optional track line in Hover (off by default)
             if (_config.ShowTrackInHover)
             {
                 double trackH = Math.Min(barRect.Height, Math.Max(1.0, _config.IdleTrackHeight));
@@ -781,22 +769,18 @@ public sealed class TimelineRenderView : FrameworkElement
                 dc.DrawRectangle(trackBrush, null, new System.Windows.Rect(0, baselineY - trackH, width, trackH));
             }
 
-            // 3. Hourly ticks (0..24) & optional labels
             DrawHourlyTicks(dc, width, barTop, baselineY, progress, isLightTheme, dpi);
 
-            // 4. Compute Hover cards (full height for single events, 2-3 lanes inside overlap clusters)
             List<(HoverLayoutEngine.LayoutItem Item, System.Windows.Rect CardRect)> computedCards =
                 progress > 0.35
                     ? ComputeHoverCardRects(width, barTop, baselineY)
                     : new List<(HoverLayoutEngine.LayoutItem, System.Windows.Rect)>();
 
-            // 5. Current time marker (drawn under cards and optionally interrupted around card text)
             if (_config.ShowTimeMarker)
             {
                 DrawHoverCurrentTimeMarker(dc, width, barTop, baselineY, progress, computedCards);
             }
 
-            // 6. Two-line event cards on top
             if (computedCards.Count > 0)
             {
                 DrawHoverCards(dc, computedCards, barTop, progress, isLightTheme, dpi.PixelsPerDip);
@@ -1047,14 +1031,12 @@ public sealed class TimelineRenderView : FrameworkElement
                         }
                         else
                         {
-                            // Fallback for tight height: draw crisp title centered without slicing
                             double textY = cardRect.Y + Math.Max(0.0, (cardHeight - titleFt.Height) / 2.0);
                             dc.DrawText(titleFt, new System.Windows.Point(cardRect.X + leftInset, textY));
                         }
                     }
                     else
                     {
-                        // 3-lane overlap or compact height: single crisp line that fits vertically
                         double compactSize = cardHeight >= 18.0 ? 9.5 : 8.5;
                         var compactFt = CreateEllipsisText(titleStr, titleTypeface, compactSize, textBrush, usableWidth, dpi);
                         double textY = cardRect.Y + Math.Max(0.0, (cardHeight - compactFt.Height) / 2.0);

@@ -10,10 +10,6 @@ public readonly record struct AccentPaletteColors(
     System.Windows.Media.Color AccentPressed,
     System.Windows.Media.Color AccentForeground);
 
-/// <summary>
-/// Reads Windows 11 system accent colors (Explorer AccentPalette / DWM AccentColor / SystemParameters)
-/// and applies dynamic frozen SolidColorBrush resources to WPF UI windows.
-/// </summary>
 public static class SystemThemeHelper
 {
     public static AccentPaletteColors GetDarkModeAccentPalette()
@@ -27,7 +23,6 @@ public static class SystemThemeHelper
             ?? TryReadSystemGlassColor()
             ?? System.Windows.Media.Color.FromRgb(0x60, 0xCD, 0xFF);
 
-        // Ensure good contrast on dark Win11 surfaces (#202020 / #2B2B2B)
         double lum = 0.299 * baseColor.R + 0.587 * baseColor.G + 0.114 * baseColor.B;
         System.Windows.Media.Color accent = lum < 110.0 ? BlendWithWhite(baseColor, 0.28) : baseColor;
         System.Windows.Media.Color hover = BlendWithWhite(accent, 0.12);
@@ -55,7 +50,6 @@ public static class SystemThemeHelper
             using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent", false);
             if (key?.GetValue("AccentPalette") is byte[] bytes && bytes.Length >= 16)
             {
-                // Entry 0 = Light3, Entry 1 = Light2, Entry 2 = Light1, Entry 3 = Base
                 System.Windows.Media.Color light3 = System.Windows.Media.Color.FromRgb(bytes[0], bytes[1], bytes[2]);
                 System.Windows.Media.Color light2 = System.Windows.Media.Color.FromRgb(bytes[4], bytes[5], bytes[6]);
                 System.Windows.Media.Color light1 = System.Windows.Media.Color.FromRgb(bytes[8], bytes[9], bytes[10]);
@@ -70,7 +64,6 @@ public static class SystemThemeHelper
         }
         catch
         {
-            // Fall through
         }
 
         return false;
@@ -91,7 +84,6 @@ public static class SystemThemeHelper
         }
         catch
         {
-            // Fall through
         }
 
         return null;
@@ -109,7 +101,6 @@ public static class SystemThemeHelper
         }
         catch
         {
-            // Fall through
         }
 
         return null;

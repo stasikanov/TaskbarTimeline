@@ -2,9 +2,6 @@ using Microsoft.Win32;
 
 namespace TaskbarTimeline.Services;
 
-/// <summary>
-/// Manages per-user Windows startup registration in HKCU\Software\Microsoft\Windows\CurrentVersion\Run.
-/// </summary>
 public static class AutostartService
 {
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -50,7 +47,6 @@ public static class AutostartService
         }
         catch
         {
-            // Ignore registry permission errors cleanly
         }
     }
 }

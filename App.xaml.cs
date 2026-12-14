@@ -13,10 +13,6 @@ using Forms = System.Windows.Forms;
 
 namespace TaskbarTimeline;
 
-/// <summary>
-/// Application entry point managing single-instance activation, tray icon,
-/// global crash logging with safe AppBar cleanup, and live config coordination.
-/// </summary>
 public partial class App : System.Windows.Application
 {
     private const string MutexName = @"Local\TaskbarTimeline_SingleInstance_Mutex";
@@ -55,7 +51,6 @@ public partial class App : System.Windows.Application
             }
             catch
             {
-                // Best-effort signal to existing instance
             }
 
             _instanceMutex.Dispose();
@@ -137,7 +132,6 @@ public partial class App : System.Windows.Application
         }
         catch
         {
-            // Never throw inside error logger
         }
     }
 
@@ -382,7 +376,6 @@ public partial class App : System.Windows.Application
         }
         catch
         {
-            // Fallback below
         }
 
         return (Drawing.Icon)Drawing.SystemIcons.Application.Clone();

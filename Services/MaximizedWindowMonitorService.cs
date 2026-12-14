@@ -6,11 +6,6 @@ using TaskbarTimeline.Interop;
 
 namespace TaskbarTimeline.Services;
 
-/// <summary>
-/// Watches Win32 window state changes via SetWinEventHook + a 400ms safety poll timer and checks
-/// whether any non-cloaked visible application window (or bottom-snapped layout) on the bar's
-/// assigned monitor is maximized or covers the work area above the taskbar.
-/// </summary>
 public sealed class MaximizedWindowMonitorService : IDisposable
 {
     private static readonly HashSet<string> ShellClassIgnoreSet = new(StringComparer.OrdinalIgnoreCase)

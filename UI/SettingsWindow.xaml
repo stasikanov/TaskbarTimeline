@@ -22,7 +22,6 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-        <!-- Fallback Win11 Dark Accent Brushes (replaced dynamically from Windows DWM/Explorer registry) -->
         <SolidColorBrush x:Key="AccentBrush" Color="#60CDFF" />
         <SolidColorBrush x:Key="AccentHoverBrush" Color="#7DD7FF" />
         <SolidColorBrush x:Key="AccentPressedBrush" Color="#42B8EE" />
@@ -33,7 +32,6 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- Native Win11 Dark TextBox Style (fixed vertical alignment & padding, no height clipping) -->
         <Style TargetType="TextBox">
             <Setter Property="Background" Value="#2D2D2D" />
             <Setter Property="Foreground" Value="#FFFFFF" />
@@ -82,7 +80,6 @@
             </Setter>
         </Style>
 
-        <!-- Win11 Dark Standard & Accent Buttons -->
         <Style TargetType="Button">
             <Setter Property="Background" Value="#2D2D2D" />
             <Setter Property="Foreground" Value="#FFFFFF" />
@@ -153,7 +150,6 @@
             </Setter>
         </Style>
 
-        <!-- Win11 ToggleSwitch Style (applied to CheckBox) -->
         <Style x:Key="Win11ToggleSwitchStyle" TargetType="CheckBox">
             <Setter Property="Foreground" Value="#FFFFFF" />
             <Setter Property="Cursor" Value="Hand" />
@@ -215,7 +211,6 @@
             </Setter>
         </Style>
 
-        <!-- Native Win11 Dark ComboBox & ComboBoxItem -->
         <Style TargetType="ComboBoxItem">
             <Setter Property="Foreground" Value="#FFFFFF" />
             <Setter Property="Background" Value="Transparent" />
@@ -334,7 +329,6 @@
             </Setter>
         </Style>
 
-        <!-- Win11 Slider Style -->
         <Style TargetType="Slider">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="IsMoveToPointEnabled" Value="True" />
@@ -388,7 +382,6 @@
             </Setter>
         </Style>
 
-        <!-- Thin Win11 ScrollBar -->
         <Style TargetType="ScrollBar">
             <Setter Property="Width" Value="8" />
             <Setter Property="MinWidth" Value="8" />
@@ -425,7 +418,6 @@
             </Setter>
         </Style>
 
-        <!-- Sidebar Navigation Item (RadioButton) -->
         <Style x:Key="NavButtonStyle" TargetType="RadioButton">
             <Setter Property="Height" Value="36" />
             <Setter Property="Margin" Value="8,2" />
@@ -477,7 +469,6 @@
             </Setter>
         </Style>
 
-        <!-- Sidebar Bottom Action Button -->
         <Style x:Key="SidebarActionButtonStyle" TargetType="Button">
             <Setter Property="Height" Value="34" />
             <Setter Property="Margin" Value="8,2" />
@@ -508,7 +499,6 @@
             </Setter>
         </Style>
 
-        <!-- Win11 Settings Card Style -->
         <Style x:Key="SettingsCardStyle" TargetType="Border">
             <Setter Property="Background" Value="#2B2B2B" />
             <Setter Property="BorderBrush" Value="#373737" />
@@ -538,7 +528,6 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- Chevron ToggleButton for SettingsExpander -->
         <Style x:Key="ExpanderChevronToggleStyle" TargetType="ToggleButton">
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="28" />
@@ -579,17 +568,14 @@
         </Style>
     </Window.Resources>
 
-    <!-- Root Grid -->
     <Grid x:Name="WindowRootGrid" Background="#202020">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="252" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- LEFT NAVIGATION SIDEBAR -->
         <Border Grid.Column="0" Background="#202020" BorderBrush="#2D2D2D" BorderThickness="0,0,1,0">
             <DockPanel LastChildFill="True">
-                <!-- Bottom Pinned Actions -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,12">
                     <Separator Background="#2D2D2D" Margin="12,4,12,8" />
 
@@ -630,7 +616,6 @@
                     </Button>
                 </StackPanel>
 
-                <!-- Navigation Tabs -->
                 <StackPanel Margin="0,12,0,0">
                     <RadioButton x:Name="NavCalendars"
                                  Style="{StaticResource NavButtonStyle}"
@@ -666,14 +651,12 @@
             </DockPanel>
         </Border>
 
-        <!-- RIGHT CONTENT WORKSPACE -->
         <Grid Grid.Column="1" Background="#202020">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- Section Title + Live Save Bar -->
             <DockPanel Grid.Row="0" Margin="28,18,28,16">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="SaveFeedbackText" Foreground="#6CCB5F" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center" />
@@ -683,12 +666,9 @@
                 <TextBlock x:Name="ActivePageTitleText" Text="Calendars" FontSize="24" FontWeight="SemiBold" Foreground="#FFFFFF" />
             </DockPanel>
 
-            <!-- Scrollable Page Content -->
             <ScrollViewer x:Name="ContentScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="28,0,28,24">
                 <Grid>
-                    <!-- PAGE 1: Calendars -->
                     <StackPanel x:Name="PageCalendars" Visibility="Visible">
-                        <!-- Subscriptions Card -->
                         <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,14">
@@ -736,7 +716,6 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
 
-                                        <!-- Add calendar form (without color field) -->
                                         <Border Background="#2A2A2A" BorderBrush="#3E3E3E" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,2,0,0">
                                             <Grid>
                                                 <Grid.RowDefinitions>
@@ -761,7 +740,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Synchronization Card -->
                         <Border Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -776,7 +754,6 @@
                             </Grid>
                         </Border>
 
-                        <!-- Sync Interval Card -->
                         <Border Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -792,7 +769,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- PAGE 2: Idle Mode -->
                     <StackPanel x:Name="PageIdleMode" Visibility="Collapsed">
                         <Border Style="{StaticResource SettingsCardStyle}">
                             <Grid>
@@ -949,7 +925,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- PAGE 3: Hover Mode -->
                     <StackPanel x:Name="PageHoverMode" Visibility="Collapsed">
                         <Border Style="{StaticResource SettingsCardStyle}">
                             <Grid>
@@ -1199,9 +1174,7 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- PAGE 4: Events & Cursor -->
                     <StackPanel x:Name="PageEventsCursor" Visibility="Collapsed">
-                        <!-- Past Events Expander -->
                         <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,13">
@@ -1242,7 +1215,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Upcoming Events Expander -->
                         <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,13">
@@ -1283,7 +1255,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Active Events Expander -->
                         <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,13">
@@ -1336,7 +1307,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Min Event Segment Width -->
                         <Border Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -1354,7 +1324,6 @@
                             </Grid>
                         </Border>
 
-                        <!-- Current Time Cursor Expander -->
                         <Border Background="#2B2B2B" BorderBrush="#373737" BorderThickness="1" CornerRadius="6" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="18,13">
@@ -1401,7 +1370,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Glow Effect Card -->
                         <Border Style="{StaticResource SettingsCardStyle}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -1417,7 +1385,6 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- PAGE 5: General & System -->
                     <StackPanel x:Name="PageGeneralSystem" Visibility="Collapsed">
                         <Border Style="{StaticResource SettingsCardStyle}">
                             <Grid>

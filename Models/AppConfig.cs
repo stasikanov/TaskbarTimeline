@@ -10,13 +10,8 @@ public enum FullscreenBehavior
     Ignore
 }
 
-/// <summary>
-/// Root application configuration serialized to config/config.json.
-/// Implements all Track/Taskbar, Events/Scaling, Ticks/Labels, Cursor/Hover, and Calendar/System parameters.
-/// </summary>
 public sealed class AppConfig
 {
-    // 3.1 Track & Taskbar Docking
     public MonitorDisplayMode DisplayMode { get; set; } = MonitorDisplayMode.PrimaryOnly;
     public bool MatchTaskbarColor { get; set; } = true;
     public string TaskbarColor { get; set; } = "#1C1F26";
@@ -29,7 +24,6 @@ public sealed class AppConfig
     public bool ShowTrackInHover { get; set; }
     public bool EnableGlow { get; set; }
 
-    // 3.2 Event States & Scaling
     public bool PastVisible { get; set; } = true;
     public string PastColor { get; set; } = "#FFE082";
     public double PastOpacity { get; set; } = 0.15;
@@ -48,7 +42,6 @@ public sealed class AppConfig
     public bool StackOverlapsInHover { get; set; } = true;
     public IdleOverlapPriority IdleOverlapPriority { get; set; } = IdleOverlapPriority.ActiveUpcomingPast;
 
-    // 3.3 Hourly Ticks & Labels (Hover)
     public bool ShowHourlyTicks { get; set; } = true;
     public bool Hierarchical6hTicks { get; set; } = true;
     public TickAlignment TickAlignment { get; set; } = TickAlignment.Center;
@@ -58,7 +51,6 @@ public sealed class AppConfig
     public bool ShowHourLabels { get; set; }
     public int HourLabelStep { get; set; } = 1;
 
-    // 3.4 Time Cursor, Hover & Cards
     public bool ShowTimeMarker { get; set; } = true;
     public string TimeMarkerColor { get; set; } = "#FFFFFF";
     public int TimeMarkerWidth { get; set; } = 2;
@@ -69,7 +61,6 @@ public sealed class AppConfig
     public bool AvoidCuttingCardText { get; set; } = true;
     public bool EnableInspectorTooltip { get; set; } = true;
 
-    // 3.5 Calendar Sources & System
     public string Language { get; set; } = LocalizationService.AutoLanguage;
     public List<CalendarSourceConfig> Calendars { get; set; } = new();
     public string TimeZoneId { get; set; } = "Local";
@@ -84,12 +75,8 @@ public sealed class AppConfig
         return cfg;
     }
 
-    /// <summary>
-    /// Ensures all collections, hex colors, enum bounds, and numeric ranges are valid.
-    /// </summary>
     public void Normalize()
     {
-        // Track & Taskbar
         if (!Enum.IsDefined(DisplayMode))
         {
             DisplayMode = MonitorDisplayMode.PrimaryOnly;
@@ -100,7 +87,6 @@ public sealed class AppConfig
         IdleTrackHeight = Math.Clamp(IdleTrackHeight, 1, 12);
         TaskbarOffsetY = Math.Clamp(TaskbarOffsetY, 0, 40);
 
-        // Events & Scaling
         PastColor = NormalizeHexColor(PastColor, "#FFE082");
         PastOpacity = ClampDouble(PastOpacity, 0.15, 0.02, 1.0);
 
@@ -116,7 +102,6 @@ public sealed class AppConfig
             IdleOverlapPriority = IdleOverlapPriority.ActiveUpcomingPast;
         }
 
-        // Ticks & Labels
         if (!Enum.IsDefined(TickAlignment))
         {
             TickAlignment = TickAlignment.Center;
@@ -129,7 +114,6 @@ public sealed class AppConfig
             HourLabelStep = 1;
         }
 
-        // Time Cursor, Hover & Cards
         TimeMarkerColor = NormalizeHexColor(TimeMarkerColor, "#FFFFFF");
         TimeMarkerWidth = Math.Clamp(TimeMarkerWidth, 1, 5);
         HoverHeight = Math.Clamp(HoverHeight, 32, 120);
@@ -137,7 +121,6 @@ public sealed class AppConfig
         LeaveDelayMs = Math.Clamp(LeaveDelayMs, 0, 1000);
         MinEventWidthPx = ClampDouble(MinEventWidthPx, 3.0, 1.0, 20.0);
 
-        // Calendars & System
         Language = LocalizationService.NormalizeLanguage(Language);
         Calendars ??= new List<CalendarSourceConfig>();
         for (int i = Calendars.Count - 1; i >= 0; i--)
@@ -221,9 +204,6 @@ public sealed class AppConfig
         FullscreenBehavior = FullscreenBehavior
     };
 
-    /// <summary>
-    /// Resolves <see cref="TimeZoneId"/> ("Local", Windows, or IANA identifiers), falling back to <see cref="TimeZoneInfo.Local"/>.
-    /// </summary>
     public TimeZoneInfo ResolveTimeZone() => ResolveTimeZone(TimeZoneId);
 
     public static TimeZoneInfo ResolveTimeZone(string? id)
@@ -248,13 +228,11 @@ public sealed class AppConfig
                 }
                 catch
                 {
-                    // Fall through to local
                 }
             }
         }
         catch (InvalidTimeZoneException)
         {
-            // Fall through to local
         }
 
         return TimeZoneInfo.Local;

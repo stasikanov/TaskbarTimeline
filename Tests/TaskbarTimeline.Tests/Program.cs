@@ -119,11 +119,9 @@ internal static class Program
         AssertEqual(events[0].Title, "UTC Meeting", "UTC title");
         AssertEqual(events[0].Start.UtcDateTime, new DateTime(2026, 5, 10, 10, 0, 0, DateTimeKind.Utc), "UTC start");
 
-        // May 10 in New York is EDT (UTC-4), so 09:00 EDT == 13:00 UTC
         AssertEqual(events[1].Title, "NY Meeting", "NY title");
         AssertEqual(events[1].Start.UtcDateTime, new DateTime(2026, 5, 10, 13, 0, 0, DateTimeKind.Utc), "NY start in UTC");
 
-        // Floating uses target TZ (UTC)
         AssertEqual(events[2].Title, "Floating Meeting", "Floating title");
         AssertEqual(events[2].Start.UtcDateTime, new DateTime(2026, 5, 10, 15, 0, 0, DateTimeKind.Utc), "Floating start");
     }
@@ -246,7 +244,6 @@ internal static class Program
             END:VCALENDAR
             """;
 
-        // May 1, 3, 5, 7 for daily-1; May 1, 2, 3 for daily-until
         AssertEqual(IcsParser.ParseEventsForDate(ics, "c", null, new DateTime(2026, 5, 3), TimeZoneInfo.Utc).Count, 2, "May 3 count");
         AssertEqual(IcsParser.ParseEventsForDate(ics, "c", null, new DateTime(2026, 5, 4), TimeZoneInfo.Utc).Count, 0, "May 4 count");
         AssertEqual(IcsParser.ParseEventsForDate(ics, "c", null, new DateTime(2026, 5, 7), TimeZoneInfo.Utc).Count, 1, "May 7 count");
@@ -255,7 +252,6 @@ internal static class Program
 
     private static void TestRRuleWeeklyByDay()
     {
-        // 2026-05-04 is Monday
         string ics = """
             BEGIN:VCALENDAR
             BEGIN:VEVENT
@@ -278,7 +274,6 @@ internal static class Program
 
     private static void TestRRuleMonthly()
     {
-        // May 2026: 2nd Monday is May 11; last Friday is May 29; last day of month (-1) is May 31
         string ics = """
             BEGIN:VCALENDAR
             BEGIN:VEVENT
@@ -416,7 +411,6 @@ internal static class Program
 
     private static void TestDstWallClockPreservation()
     {
-        // US Eastern DST spring forward occurs on Sunday 2026-03-08 (EST -05:00 -> EDT -04:00)
         string ics = """
             BEGIN:VCALENDAR
             BEGIN:VEVENT
@@ -459,7 +453,6 @@ internal static class Program
         var ev2 = new TimelineEvent { Title = "B" };
         var ev3 = new TimelineEvent { Title = "C" };
 
-        // Case 1: non-overlapping => 1 row, HasOverlap=false
         var nonOverlap = HoverLayoutEngine.ComputeLayout(
             new[]
             {
@@ -472,7 +465,6 @@ internal static class Program
         AssertEqual(nonOverlap.Count, 2, "non-overlap count");
         Assert(nonOverlap.All(x => x.Row == 0 && x.RowCount == 1 && !x.HasOverlap), "non-overlapping items must get Row=0, RowCount=1, HasOverlap=false");
 
-        // Case 2: 2-way overlap => 2 rows, HasOverlap=true
         var overlap = HoverLayoutEngine.ComputeLayout(
             new[]
             {
@@ -489,7 +481,6 @@ internal static class Program
         AssertEqual(overlap[1].Row, 1, "second overlapping Row=1");
         AssertEqual(overlap[2].Row, 0, "third fits back into Row=0");
 
-        // Case 3: 3-way simultaneous overlap => 3 lanes
         var threeWay = HoverLayoutEngine.ComputeLayout(
             new[]
             {
@@ -503,7 +494,6 @@ internal static class Program
 
         Assert(threeWay.All(x => x.RowCount == 3 && x.HasOverlap), "3-way simultaneous overlap must split into RowCount=3");
 
-        // Case 4: stackOverlapsInHover=false keeps all in RowCount=1 while marking HasOverlap=true
         var unstacked = HoverLayoutEngine.ComputeLayout(
             new[]
             {
@@ -519,19 +509,16 @@ internal static class Program
 
     private static void TestVerticalIntervalSubtraction()
     {
-        // Unobstructed span
         var full = HoverLayoutEngine.SubtractVerticalIntervals(0, 56, Array.Empty<(double, double)>());
         AssertEqual(full.Count, 1, "no blocked intervals -> 1 full segment");
         AssertEqual(full[0].Top, 0.0, "full top");
         AssertEqual(full[0].Bottom, 56.0, "full bottom");
 
-        // Single-row card in middle
         var oneCard = HoverLayoutEngine.SubtractVerticalIntervals(0, 56, new[] { (12.0, 42.0) });
         AssertEqual(oneCard.Count, 2, "1 middle card -> 2 segments");
         AssertEqual(oneCard[0], (0.0, 12.0), "top segment above card");
         AssertEqual(oneCard[1], (42.0, 56.0), "bottom segment below card");
 
-        // Two-row overlapping cards + merging overlapping blocked intervals
         var twoCards = HoverLayoutEngine.SubtractVerticalIntervals(0, 56, new[] { (8.0, 26.0), (24.0, 46.0) });
         AssertEqual(twoCards.Count, 2, "merged overlapping cards -> 2 outer segments");
         AssertEqual(twoCards[0], (0.0, 8.0), "outer top");
@@ -570,7 +557,6 @@ internal static class Program
                 Assert(rawJson.Contains("\"center\"", StringComparison.Ordinal), "TickAlignment serialized as 'center'");
                 Assert(rawJson.Contains("\"active-upcoming-past\"", StringComparison.Ordinal), "IdleOverlapPriority serialized as 'active-upcoming-past'");
 
-                // Normalization / clamping + round-trip
                 defaults.IdleTrackHeight = 999;
                 defaults.HoverHeight = 5;
                 defaults.TickBaseHeight = 99;
@@ -603,14 +589,12 @@ internal static class Program
                 AssertEqual(loaded.Calendars[0].Url, "https://example.com/test.ics", "webcal normalized on save/load");
                 Assert(loaded.Calendars[0].CustomUpcomingColorHex is null, "invalid custom color cleared");
 
-                // Corrupt JSON recovery
                 File.WriteAllText(svc.ConfigFilePath, "{ broken json !!!");
                 AppConfig recovered = svc.Load();
                 Assert(File.Exists(svc.ConfigFilePath + ".bak"), "corrupt config backed up to .bak");
                 AssertEqual(recovered.IdleTrackHeight, 2, "recovered default IdleTrackHeight");
             }
 
-            // FileSystemWatcher hot-reload test
             using (var watcherSvc = new ConfigService(tempDir, enableFileWatcher: true))
             {
                 watcherSvc.Load();
@@ -622,7 +606,6 @@ internal static class Program
                     reloadedSignal.Set();
                 };
 
-                // Wait briefly past internal suppress window then modify externally
                 Thread.Sleep(750);
                 string updatedJson = File.ReadAllText(watcherSvc.ConfigFilePath)
                     .Replace("\"IdleTrackHeight\": 2", "\"IdleTrackHeight\": 7", StringComparison.Ordinal);
@@ -968,22 +951,18 @@ internal static class Program
 
     private static void TestMaximizedWindowCoverageHelpers()
     {
-        // Full work-area window -> true
         Assert(MaximizedWindowMonitorService.IsBoundsCoveringWorkArea(0, 0, 1920, 1032, 0, 0, 1920, 1032),
             "exact work area must be detected as covering");
 
-        // Floating smaller window -> false
         Assert(!MaximizedWindowMonitorService.IsBoundsCoveringWorkArea(100, 100, 1200, 800, 0, 0, 1920, 1032),
             "floating smaller window must not cover work area");
 
-        // Single half-screen snapped window -> 0.5 coverage (< 0.90)
         double halfCoverage = MaximizedWindowMonitorService.ComputeMergedCoverageRatio(
             new[] { (0, 960) },
             0,
             1920);
         Assert(Math.Abs(halfCoverage - 0.5) < 1e-6, "half-screen window coverage must be 0.5");
 
-        // Side-by-side snapped windows -> >= 0.98 coverage (>= 0.90)
         double snapCoverage = MaximizedWindowMonitorService.ComputeMergedCoverageRatio(
             new[] { (0, 960), (960, 1920) },
             0,

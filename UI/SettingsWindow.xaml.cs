@@ -19,11 +19,6 @@ using Forms = System.Windows.Forms;
 
 namespace TaskbarTimeline.UI;
 
-/// <summary>
-/// Windows 11 / WSL Settings-styled constructor window with seamless dark title bar,
-/// left NavigationView sidebar, Win11 ToggleSwitch/Card/Expander controls, live preview,
-/// Hover pin toggle, and non-closing Save.
-/// </summary>
 public partial class SettingsWindow : Window
 {
     private readonly ConfigService _configService;
@@ -98,7 +93,6 @@ public partial class SettingsWindow : Window
         }
         catch
         {
-            // Safe fallback when hosted outside WPF Application
         }
     }
 
@@ -252,7 +246,6 @@ public partial class SettingsWindow : Window
         _suppressUiEvents = true;
         try
         {
-            // Page 1: Track & Taskbar
             DisplayModeCombo.SelectedValue = cfg.DisplayMode;
             MatchTaskbarColorCheck.IsChecked = cfg.MatchTaskbarColor;
             TaskbarColorBox.Text = cfg.TaskbarColor;
@@ -266,7 +259,6 @@ public partial class SettingsWindow : Window
             ShowTrackInHoverCheck.IsChecked = cfg.ShowTrackInHover;
             EnableGlowCheck.IsChecked = cfg.EnableGlow;
 
-            // Page 2: Events & Scaling
             PastVisibleCheck.IsChecked = cfg.PastVisible;
             PastColorBox.Text = cfg.PastColor;
             UpdateBrushPreview(PastColorSwatch, cfg.PastColor);
@@ -288,7 +280,6 @@ public partial class SettingsWindow : Window
             StackOverlapsInHoverCheck.IsChecked = cfg.StackOverlapsInHover;
             IdlePriorityCombo.SelectedValue = cfg.IdleOverlapPriority;
 
-            // Page 3: Ticks & Labels
             ShowHourlyTicksCheck.IsChecked = cfg.ShowHourlyTicks;
             Hierarchical6hTicksCheck.IsChecked = cfg.Hierarchical6hTicks;
             TickAlignmentCombo.SelectedValue = cfg.TickAlignment;
@@ -299,7 +290,6 @@ public partial class SettingsWindow : Window
             ShowHourLabelsCheck.IsChecked = cfg.ShowHourLabels;
             HourLabelStepCombo.SelectedValue = cfg.HourLabelStep;
 
-            // Page 4: Cursor & Hover
             ShowTimeMarkerCheck.IsChecked = cfg.ShowTimeMarker;
             TimeMarkerColorBox.Text = cfg.TimeMarkerColor;
             UpdateBrushPreview(TimeMarkerColorSwatch, cfg.TimeMarkerColor);
@@ -311,7 +301,6 @@ public partial class SettingsWindow : Window
             AvoidCuttingCardTextCheck.IsChecked = cfg.AvoidCuttingCardText;
             EnableInspectorTooltipCheck.IsChecked = cfg.EnableInspectorTooltip;
 
-            // Page 5: Calendars & System
             _calendarRows.Clear();
             foreach (CalendarSourceConfig cal in cfg.Calendars)
             {
@@ -345,11 +334,9 @@ public partial class SettingsWindow : Window
         NavGeneralSystem.Content = LocalizationService.Get("TabGeneralSystem");
         UpdateActivePageHeader();
 
-        // Sync card on Page 1
         TitleSyncNowCard.Text = LocalizationService.Get("TitleSyncNowCard");
         PageSyncNowButton.Content = LocalizationService.Get("BtnSyncNow");
 
-        // Page 1
         TitleDisplayMode.Text = LocalizationService.Get("LabelDisplayMode").TrimEnd(':');
         DescDisplayMode.Text = LocalizationService.Get("DescDisplayMode");
         TitleMatchTaskbarColor.Text = LocalizationService.Get("CheckMatchTaskbarColor");
@@ -373,7 +360,6 @@ public partial class SettingsWindow : Window
         TitleEnableGlow.Text = LocalizationService.Get("CheckEnableGlow");
         DescEnableGlow.Text = LocalizationService.Get("DescEnableGlow");
 
-        // Page 2
         CardPastTitleText.Text = LocalizationService.Get("CardPastTitle");
         DescPastEventsText.Text = LocalizationService.Get("DescPastEvents");
         CardUpcomingTitleText.Text = LocalizationService.Get("CardUpcomingTitle");
@@ -399,7 +385,6 @@ public partial class SettingsWindow : Window
         TitleIdleOverlapPriority.Text = LocalizationService.Get("LabelIdleOverlapPriority").TrimEnd(':');
         DescIdleOverlapPriority.Text = LocalizationService.Get("DescIdleOverlapPriority");
 
-        // Page 3
         TitleShowHourlyTicks.Text = LocalizationService.Get("CheckShowHourlyTicks");
         DescShowHourlyTicks.Text = LocalizationService.Get("DescShowHourlyTicks");
         TitleHierarchical6hTicks.Text = LocalizationService.Get("CheckHierarchical6hTicks");
@@ -417,7 +402,6 @@ public partial class SettingsWindow : Window
         TitleHourLabelStep.Text = LocalizationService.Get("LabelHourLabelStep").TrimEnd(':');
         DescHourLabelStep.Text = LocalizationService.Get("DescHourLabelStep");
 
-        // Page 4 (Time Marker & Glow)
         CardTimeMarkerTitleText.Text = LocalizationService.Get("CardTimeMarkerTitle");
         DescShowTimeMarker.Text = LocalizationService.Get("DescShowTimeMarker");
         TitleTimeMarkerColor.Text = LocalizationService.Get("LabelTimeMarkerColor").TrimEnd(':');
@@ -437,7 +421,6 @@ public partial class SettingsWindow : Window
         TitleEnableInspectorTooltip.Text = LocalizationService.Get("CheckEnableInspectorTooltip");
         DescEnableInspectorTooltip.Text = LocalizationService.Get("DescEnableInspectorTooltip");
 
-        // Page 5
         HeaderSubscriptionsText.Text = LocalizationService.Get("HeaderSubscriptions");
         DescSubscriptionsText.Text = LocalizationService.Get("DescSubscriptions");
         ColCalNameText.Text = LocalizationService.Get("ColCalName");
@@ -457,7 +440,6 @@ public partial class SettingsWindow : Window
         TitleAutostart.Text = LocalizationService.Get("CheckAutostart");
         DescAutostart.Text = LocalizationService.Get("DescAutostart");
 
-        // Sidebar Actions & Footer
         PreviewHoverLabelText.Text = LocalizationService.Get("CheckPreviewHover");
         SyncNowBtnText.Text = LocalizationService.Get("BtnSyncNow");
         OpenConfigBtnText.Text = LocalizationService.Get("BtnOpenConfigFolder");
@@ -592,7 +574,6 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        // Page 1
         if (DisplayModeCombo.SelectedValue is MonitorDisplayMode displayMode)
         {
             _workingConfig.DisplayMode = displayMode;
@@ -611,7 +592,6 @@ public partial class SettingsWindow : Window
         _workingConfig.ShowTrackInHover = ShowTrackInHoverCheck.IsChecked == true;
         _workingConfig.EnableGlow = EnableGlowCheck.IsChecked == true;
 
-        // Page 2
         _workingConfig.PastVisible = PastVisibleCheck.IsChecked == true;
         if (AppConfig.IsValidHexColor(PastColorBox.Text))
         {
@@ -642,7 +622,6 @@ public partial class SettingsWindow : Window
             _workingConfig.IdleOverlapPriority = priority;
         }
 
-        // Page 3
         _workingConfig.ShowHourlyTicks = ShowHourlyTicksCheck.IsChecked == true;
         _workingConfig.Hierarchical6hTicks = Hierarchical6hTicksCheck.IsChecked == true;
         if (TickAlignmentCombo.SelectedValue is TickAlignment align)
@@ -661,7 +640,6 @@ public partial class SettingsWindow : Window
             _workingConfig.HourLabelStep = step;
         }
 
-        // Page 4
         _workingConfig.ShowTimeMarker = ShowTimeMarkerCheck.IsChecked == true;
         if (AppConfig.IsValidHexColor(TimeMarkerColorBox.Text))
         {
@@ -675,7 +653,6 @@ public partial class SettingsWindow : Window
         _workingConfig.AvoidCuttingCardText = AvoidCuttingCardTextCheck.IsChecked == true;
         _workingConfig.EnableInspectorTooltip = EnableInspectorTooltipCheck.IsChecked == true;
 
-        // Page 5
         if (LanguageCombo.SelectedValue is string langCode)
         {
             _workingConfig.Language = LocalizationService.NormalizeLanguage(langCode);

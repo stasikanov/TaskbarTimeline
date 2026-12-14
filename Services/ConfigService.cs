@@ -6,9 +6,6 @@ using TaskbarTimeline.Models;
 
 namespace TaskbarTimeline.Services;
 
-/// <summary>
-/// Loads, saves, normalizes, and hot-reloads <see cref="AppConfig"/> from config.json.
-/// </summary>
 public sealed class ConfigService : IDisposable
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -60,9 +57,6 @@ public sealed class ConfigService : IDisposable
         }
     }
 
-    /// <summary>
-    /// Loads config.json, creating a default file if missing, or backing up corrupt JSON to config.json.bak.
-    /// </summary>
     public AppConfig Load()
     {
         lock (_syncRoot)
@@ -99,9 +93,6 @@ public sealed class ConfigService : IDisposable
         }
     }
 
-    /// <summary>
-    /// Normalizes and atomically saves the configuration to config.json.
-    /// </summary>
     public void Save(AppConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -140,7 +131,6 @@ public sealed class ConfigService : IDisposable
         }
         catch
         {
-            // Best-effort backup
         }
     }
 

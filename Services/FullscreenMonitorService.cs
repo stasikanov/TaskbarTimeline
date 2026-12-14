@@ -7,11 +7,6 @@ using TaskbarTimeline.Models;
 
 namespace TaskbarTimeline.Services;
 
-/// <summary>
-/// Monitors fullscreen applications on the primary monitor via ABN_FULLSCREENAPP,
-/// SHQueryUserNotificationState, and foreground window geometry, enforcing the configured
-/// <see cref="FullscreenBehavior"/> without overriding manual tray hide.
-/// </summary>
 public sealed class FullscreenMonitorService : IDisposable
 {
     private static readonly HashSet<string> ShellClassIgnoreSet = new(StringComparer.OrdinalIgnoreCase)
@@ -143,8 +138,6 @@ public sealed class FullscreenMonitorService : IDisposable
             return;
         }
 
-        // SendToBottomThenHide:
-        // Demote to HWND_BOTTOM (non-topmost) first; hide only on hard fullscreen conflicts.
         if (!_isDemotedByFullscreen)
         {
             _isDemotedByFullscreen = true;

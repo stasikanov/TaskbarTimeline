@@ -1,8 +1,5 @@
 namespace TaskbarTimeline.Models;
 
-/// <summary>
-/// Configuration for a single subscribed ICS/webcal calendar feed.
-/// </summary>
 public sealed class CalendarSourceConfig
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -11,9 +8,6 @@ public sealed class CalendarSourceConfig
     public bool IsEnabled { get; set; } = true;
     public string? CustomUpcomingColorHex { get; set; }
 
-    /// <summary>
-    /// Normalizes this calendar's URL and color fields in place.
-    /// </summary>
     public void Normalize()
     {
         if (string.IsNullOrWhiteSpace(Id))
@@ -37,9 +31,6 @@ public sealed class CalendarSourceConfig
         }
     }
 
-    /// <summary>
-    /// Normalizes a calendar URL by trimming whitespace and converting webcal(s):// to https://.
-    /// </summary>
     public static string NormalizeUrl(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))

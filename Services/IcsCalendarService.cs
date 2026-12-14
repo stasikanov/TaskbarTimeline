@@ -8,9 +8,6 @@ using TaskbarTimeline.Models;
 
 namespace TaskbarTimeline.Services;
 
-/// <summary>
-/// Self-contained RFC 5545 ICS parser and RRULE expander using .NET 8 BCL.
-/// </summary>
 public static partial class IcsParser
 {
     private sealed class RawVEvent
@@ -104,9 +101,6 @@ public static partial class IcsParser
         Daylight
     }
 
-    /// <summary>
-    /// Parses an ICS feed and returns all non-all-day events overlapping the civil day in <paramref name="targetTimeZone"/>.
-    /// </summary>
     public static List<TimelineEvent> ParseEventsForDate(
         string icsContent,
         string calendarId,
@@ -206,7 +200,6 @@ public static partial class IcsParser
 
             if (currentComp == ComponentKind.VAlarm)
             {
-                // Never let nested VALARM properties overwrite VEVENT properties.
                 continue;
             }
 
@@ -298,7 +291,6 @@ public static partial class IcsParser
         DateTimeOffset dayStart = ConvertWallTimeToOffset(dayStartLocal, targetTimeZone);
         DateTimeOffset dayEnd = ConvertWallTimeToOffset(dayEndLocal, targetTimeZone);
 
-        // Query slightly before dayStart so events crossing midnight from the previous day are included.
         DateTimeOffset expansionWindowStart = dayStart.AddHours(-24);
         DateTimeOffset expansionWindowEnd = dayEnd;
 
@@ -415,7 +407,6 @@ public static partial class IcsParser
                 }
             }
 
-            // Include any override that fell outside the master expansion window (or was rescheduled into today)
             if (uidOverrides is not null)
             {
                 foreach ((long keyTicks, RawVEvent ov) in uidOverrides)
@@ -430,7 +421,6 @@ public static partial class IcsParser
             }
         }
 
-        // Handle orphan overrides (if a calendar feed only contains a modified RECURRENCE-ID VEVENT without the master)
         var masterUids = new HashSet<string>(masters.Select(m => m.Uid).Where(u => !string.IsNullOrEmpty(u)), StringComparer.Ordinal);
         foreach ((string uid, Dictionary<long, RawVEvent> map) in overridesByUid)
         {
@@ -665,7 +655,6 @@ public static partial class IcsParser
                         }
                     }
 
-                    // Stop early if monthCursor is already well past windowEnd
                     if (ConvertWallTimeToOffset(monthCursor, sourceTz) >= windowEnd)
                     {
                         yield break;
@@ -949,7 +938,6 @@ public static partial class IcsParser
                     until = ParseIcsDateTime(val, new Dictionary<string, string>(), new Dictionary<string, VTimeZoneInfo>());
                     if (until is not null && until.IsDateOnly)
                     {
-                        // Date-only UNTIL is inclusive through the end of that day
                         until = until with
                         {
                             LocalDateTime = until.LocalDateTime.Date.AddDays(1).AddTicks(-1),
@@ -1125,7 +1113,6 @@ public static partial class IcsParser
         DateTime unspecified = DateTime.SpecifyKind(localTime, DateTimeKind.Unspecified);
         if (tz.IsInvalidTime(unspecified))
         {
-            // Advance past spring-forward DST gap safely.
             DateTime probe = unspecified.AddHours(1);
             TimeSpan offsetAfterGap = tz.GetUtcOffset(probe);
             return new DateTimeOffset(probe, offsetAfterGap);
@@ -1348,9 +1335,6 @@ public static partial class IcsParser
     private static partial Regex DurationRegex();
 }
 
-/// <summary>
-/// Manages periodic ICS feed downloading, local raw-ICS caching, and offline date queries.
-/// </summary>
 public sealed class IcsCalendarService : IDisposable
 {
     public sealed class CachedCalendarEntry
@@ -1443,9 +1427,6 @@ public sealed class IcsCalendarService : IDisposable
         await SyncNowAsync(_configProvider()).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// Downloads and caches all enabled calendar feeds from <paramref name="config"/>.
-    /// </summary>
     public async Task SyncNowAsync(AppConfig config, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -1537,9 +1518,6 @@ public sealed class IcsCalendarService : IDisposable
         }
     }
 
-    /// <summary>
-    /// Downloads, validates, and caches a single calendar feed, firing <see cref="CalendarsUpdated"/> on success.
-    /// </summary>
     public async Task<TestCalendarResult> SyncSingleCalendarAsync(
         CalendarSourceConfig cal,
         TimeZoneInfo targetTz,
@@ -1625,9 +1603,6 @@ public sealed class IcsCalendarService : IDisposable
         }
     }
 
-    /// <summary>
-    /// Downloads and parses a calendar URL for the Settings "Test" button without mutating saved cache.
-    /// </summary>
     public async Task<TestCalendarResult> TestCalendarUrlAsync(string? rawUrl, TimeZoneInfo targetTz, CancellationToken cancellationToken = default)
     {
         string url = CalendarSourceConfig.NormalizeUrl(rawUrl);
@@ -1656,9 +1631,6 @@ public sealed class IcsCalendarService : IDisposable
         }
     }
 
-    /// <summary>
-    /// Seeds or updates a calendar entry in memory/cache (primarily for offline usage or testing).
-    /// </summary>
     public void SetCachedCalendarPayload(string calendarId, string url, string rawIcs)
     {
         lock (_cacheLock)
@@ -1683,9 +1655,6 @@ public sealed class IcsCalendarService : IDisposable
         }
     }
 
-    /// <summary>
-    /// Queries events for <paramref name="dateInTargetTz"/> from cached raw ICS payloads without network calls.
-    /// </summary>
     public List<TimelineEvent> GetEventsForDate(DateTime dateInTargetTz, AppConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
@@ -1775,7 +1744,6 @@ public sealed class IcsCalendarService : IDisposable
         }
         catch
         {
-            // Ignore corrupt cache; next sync will repopulate it.
         }
     }
 
@@ -1802,7 +1770,6 @@ public sealed class IcsCalendarService : IDisposable
         }
         catch
         {
-            // Best-effort cache persistence
         }
     }
 

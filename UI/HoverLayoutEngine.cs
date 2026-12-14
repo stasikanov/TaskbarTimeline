@@ -2,10 +2,6 @@ using TaskbarTimeline.Models;
 
 namespace TaskbarTimeline.UI;
 
-/// <summary>
-/// Computes cluster-aware 1-to-3 row card geometry for the expanded hover timeline
-/// and vertical interval subtraction for marker text protection.
-/// </summary>
 public static class HoverLayoutEngine
 {
     public sealed record LayoutInput(TimelineEvent Event, double StartFrac, double EndFrac);
@@ -89,7 +85,6 @@ public static class HoverLayoutEngine
             return a.Event.Start.CompareTo(b.Event.Start);
         });
 
-        // Group into connected overlapping clusters
         const double epsilon = 0.001;
         int clusterStart = 0;
         double clusterMaxRight = rects[0].Right;
@@ -162,7 +157,6 @@ public static class HoverLayoutEngine
 
             if (chosenLane < 0)
             {
-                // All 3 lanes busy: pick the lane that frees earliest
                 chosenLane = 0;
                 for (int lane = 1; lane < maxLanes; lane++)
                 {
@@ -189,10 +183,6 @@ public static class HoverLayoutEngine
         }
     }
 
-    /// <summary>
-    /// Subtracts blocked vertical intervals (e.g. event card bounds) from [rangeTop, rangeBottom]
-    /// so vertical markers can render cleanly around cards without crossing card text.
-    /// </summary>
     public static List<(double Top, double Bottom)> SubtractVerticalIntervals(
         double rangeTop,
         double rangeBottom,
